@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>小河越南河粉 - 掃碼點餐與營運統計系統 (台灣繁體中文版)</title>
-  <meta name="description" content="專為小河越南河粉打造的單店掃碼點餐、即時接單看板、綠界金流、CloudPRNT雲端印單與營運統計系統。">
+  <title>小河越南河粉 - 掃碼點餐與營運統計系統</title>
+  <meta name="description" content="小河越南河粉單店掃碼點餐、即時接單看板、桌次管理、菜單管理與營運統計系統。">
 
   <!-- FontAwesome 6 -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -17,321 +17,355 @@
 </head>
 <body>
 
-  <div class="app-wrapper">
+  <div class="app-layout">
     
-    <!-- 桌面側邊欄導覽 (Dark Walnut Brand Sidebar) -->
+    <!-- 桌面深木色側邊欄 (Dark Walnut Sidebar matching Image 1) -->
     <aside class="sidebar" id="app-sidebar">
       <div class="sidebar-header">
-        <div class="brand-icon">
-          <i class="fa-solid fa-bowl-food"></i>
-        </div>
-        <div class="brand-title">小河越南河粉</div>
+        <i class="fa-solid fa-bowl-food brand-logo-icon"></i>
+        <span class="brand-title">小河越南河粉</span>
       </div>
 
-      <ul class="sidebar-menu">
-        <li>
-          <a href="#" class="nav-link active" data-target="kitchen-view">
-            <i class="fa-solid fa-list-check"></i>
-            <span>接單看板</span>
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-target="panel-kitchen">
+          <i class="fa-solid fa-table-columns"></i>
+          <span>接單看板</span>
+        </a>
+        <a href="#" class="nav-item" data-target="panel-analytics">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>營運統計</span>
+        </a>
+        <a href="#" class="nav-item" data-target="panel-menu">
+          <i class="fa-regular fa-file-lines"></i>
+          <span>菜單管理</span>
+        </a>
+        <a href="#" class="nav-item" data-target="panel-tables">
+          <i class="fa-solid fa-chair"></i>
+          <span>桌次管理</span>
+        </a>
+        <a href="#" class="nav-item" data-target="panel-feedback">
+          <i class="fa-regular fa-comment-dots"></i>
+          <span>顧客回饋</span>
+        </a>
+
+        <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.1);">
+          <a href="#" class="nav-item mobile-sim-link" id="btn-open-mobile-sim" style="color: #a5d6a7;">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+            <span>📱 模擬顧客手機點餐</span>
           </a>
-        </li>
-        <li>
-          <a href="#" class="nav-link" data-target="analytics-view">
-            <i class="fa-solid fa-chart-line"></i>
-            <span>營運統計</span>
-          </a>
-        </li>
-        <li>
-          <a href="#" class="nav-link" data-target="counter-view">
-            <i class="fa-solid fa-cash-register"></i>
-            <span>桌次管理與結帳</span>
-          </a>
-        </li>
-        <li>
-          <a href="#" class="nav-link" data-target="qr-admin-view">
-            <i class="fa-solid fa-qrcode"></i>
-            <span>桌次 QR Code 管理</span>
-          </a>
-        </li>
-        <li>
-          <a href="#" class="nav-link" data-target="menu-admin-view">
-            <i class="fa-solid fa-utensils"></i>
-            <span>菜單管理</span>
-          </a>
-        </li>
-        <li>
-          <a href="#" class="nav-link" data-target="feedback-view-staff">
-            <i class="fa-solid fa-comment-dots"></i>
-            <span>顧客回饋</span>
-          </a>
-        </li>
-        <li style="margin-top: 24px; border-top: 1px solid var(--wood-border); padding-top: 12px;">
-          <a href="#" class="nav-link" id="btn-open-qr-scanner-nav" style="color: #81c784;">
+          <a href="#" class="nav-item" id="btn-open-qr-scanner-modal" style="color: #ffe082;">
             <i class="fa-solid fa-camera"></i>
-            <span>📷 模擬手機掃 QR Code</span>
+            <span>📷 模擬鏡頭掃碼開桌</span>
           </a>
-        </li>
-      </ul>
+        </div>
+      </nav>
 
       <div class="sidebar-footer">
-        <div style="margin-bottom: 8px;">
-          <span class="printer-badge connected" id="sidebar-printer-status">
-            <span class="status-dot green"></span>
-            <span>廚房印表機：已連線</span>
-          </span>
+        <div class="printer-status-widget">
+          <div class="printer-indicator">
+            <span class="dot green" id="printer-dot"></span>
+            <span>廚房印表機：<b id="printer-text">已連線</b></span>
+          </div>
+          <button class="btn-sidebar-action" id="btn-reconnect-printer">重新整理印表機</button>
         </div>
-        <button class="btn btn-secondary btn-sm" id="btn-toggle-printer" style="width: 100%; font-size: 0.75rem; padding: 4px 8px;">
-          <i class="fa-solid fa-print"></i> 模擬印表機連線/斷線
-        </button>
-        <div style="margin-top: 12px; font-size: 0.75rem; color: #a09088;">
-          <i class="fa-solid fa-user-shield"></i> 店長 已登入
+
+        <div class="user-profile-widget">
+          <div class="avatar-circle">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="user-info">
+            <div class="user-role">店長</div>
+            <div class="user-status">已登入</div>
+          </div>
         </div>
       </div>
     </aside>
 
-    <!-- 主要內容區域 -->
-    <main class="main-content">
+    <!-- 右側主要內容視窗 (Main Viewports) -->
+    <main class="main-viewport">
       
-      <!-- 頂部標題列 -->
-      <header class="top-header" id="app-top-header">
-        <h1 class="page-title" id="current-page-title">接單看板 (廚房/櫃台)</h1>
+      <!-- ================================================================= -->
+      <!-- 面板 1: 接單看板 (Kitchen Kanban View - Matching Image 1 Top) -->
+      <!-- ================================================================= -->
+      <section id="panel-kitchen" class="view-panel active">
+        <!-- 頂部 Header 列 -->
+        <header class="panel-header">
+          <h1 class="panel-title">接單看板</h1>
 
-        <div class="header-right-actions">
-          <button class="btn btn-primary" id="btn-top-scan-qr" style="font-size: 0.85rem; padding: 6px 12px;">
-            <i class="fa-solid fa-qrcode"></i> 掃碼測試
-          </button>
-
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: var(--text-secondary);">
-            <span class="status-dot green"></span>
-            <span>自動更新：開啟 (30s)</span>
+          <!-- 篩選 Pills -->
+          <div class="kanban-filter-pills" id="kanban-status-pills">
+            <button class="k-pill active" data-filter="all">全部</button>
+            <button class="k-pill" data-filter="new">新訂單</button>
+            <button class="k-pill" data-filter="preparing">製作中</button>
+            <button class="k-pill" data-filter="served">待上菜</button>
           </div>
 
-          <button class="btn btn-secondary" id="btn-sound-toggle" title="自動聲音播報">
-            <i class="fa-solid fa-volume-high"></i>
-          </button>
-
-          <button class="btn btn-secondary" id="btn-manual-refresh" title="重新整理">
-            <i class="fa-solid fa-rotate"></i>
-          </button>
-        </div>
-      </header>
-
-      <!-- 越南經典復古花磚飾邊帶 -->
-      <div class="viet-tile-strip"></div>
-
-      <!-- 視圖 1: 廚房接單看板 (/staff/kitchen) -->
-      <section id="kitchen-view" class="view-section active">
-        <div class="kanban-header">
-          <div class="pill-group" id="kanban-filter-pills">
-            <button class="pill-btn active" data-filter="all">全部</button>
-            <button class="pill-btn" data-filter="new">新訂單</button>
-            <button class="pill-btn" data-filter="preparing">製作中</button>
-            <button class="pill-btn" data-filter="served">待上菜</button>
-          </div>
-
-          <div style="font-weight: 600; font-size: 0.95rem; color: var(--herb-green);">
-            <i class="fa-solid fa-circle-check"></i> CloudPRNT 印單服務運作中 (台灣繁體中文版)
-          </div>
-        </div>
-
-        <div class="kanban-columns">
-          <!-- 1: 新訂單 -->
-          <div class="kanban-col">
-            <div class="col-header new-col">
-              <span>新訂單 (<span id="count-new">0</span>)</span>
+          <!-- 右側狀態控制 -->
+          <div class="header-right-tools">
+            <div class="auto-refresh-tag">
+              <span class="dot green"></span>
+              <span>自動更新：開啟</span>
             </div>
-            <div id="container-new-orders"></div>
+            <button class="tool-icon-btn" id="btn-toggle-sound" title="切換聲音通知">
+              <i class="fa-solid fa-volume-high"></i>
+            </button>
+            <button class="tool-icon-btn" title="設定">
+              <i class="fa-solid fa-gear"></i>
+            </button>
+            <div class="mode-toggle-group">
+              <button class="mode-btn active"><i class="fa-solid fa-table-cells-large"></i> 看板模式</button>
+              <button class="mode-btn"><i class="fa-solid fa-list-ul"></i> 清單模式</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- 看板 3 欄位 (新訂單、製作中、待上菜) -->
+        <div class="kanban-board-grid">
+          
+          <!-- Column 1: 新訂單 (紅色標示) -->
+          <div class="kanban-column col-new">
+            <div class="column-header-bar bar-red">
+              <span>新訂單 (<span id="badge-new-count">3</span>)</span>
+            </div>
+            <div class="column-cards-container" id="container-kanban-new">
+              <!-- Cards Rendered Dynamically by app.js -->
+            </div>
           </div>
 
-          <!-- 2: 製作中 -->
-          <div class="kanban-col">
-            <div class="col-header prep-col">
-              <span>製作中 (<span id="count-preparing">0</span>)</span>
+          <!-- Column 2: 製作中 (橘色標示) -->
+          <div class="kanban-column col-prep">
+            <div class="column-header-bar bar-orange">
+              <span>製作中 (<span id="badge-prep-count">2</span>)</span>
             </div>
-            <div id="container-preparing-orders"></div>
+            <div class="column-cards-container" id="container-kanban-prep">
+              <!-- Cards Rendered Dynamically by app.js -->
+            </div>
           </div>
 
-          <!-- 3: 待上菜 -->
-          <div class="kanban-col">
-            <div class="col-header served-col">
-              <span>待上菜 (<span id="count-served">0</span>)</span>
+          <!-- Column 3: 待上菜 (綠色標示) -->
+          <div class="kanban-column col-served">
+            <div class="column-header-bar bar-green">
+              <span>待上菜 (<span id="badge-served-count">1</span>)</span>
             </div>
-            <div id="container-served-orders"></div>
+            <div class="column-cards-container" id="container-kanban-served">
+              <!-- Cards Rendered Dynamically by app.js -->
+            </div>
           </div>
+
         </div>
       </section>
 
-      <!-- 視圖 2: 營運統計 Dashboard (/admin/analytics) -->
-      <section id="analytics-view" class="view-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <div class="pill-group" id="analytics-time-pills">
-            <button class="pill-btn active" data-range="today">今日</button>
-            <button class="pill-btn" data-range="month">本月</button>
-            <button class="pill-btn" data-range="year">今年</button>
-            <button class="pill-btn" data-range="custom">自訂區間</button>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <input type="date" value="2025-05-16" id="analytics-date-picker" class="btn btn-secondary" style="padding: 6px 12px; font-weight: 600;">
-            <button class="btn btn-primary" id="btn-export-report" style="font-weight: 600; background: var(--herb-green); border-color: var(--herb-green);">
-              <i class="fa-solid fa-file-invoice"></i> 產生營運綜合報表
-            </button>
-          </div>
-        </div>
+      <!-- ================================================================= -->
+      <!-- 面板 2: 營運統計 (Operations Analytics - Matching Image 1 Bottom) -->
+      <!-- ================================================================= -->
+      <section id="panel-analytics" class="view-panel">
+        <header class="panel-header">
+          <h1 class="panel-title">營運統計</h1>
 
-        <!-- 4 大 KPI 卡片 (對齊示意圖) -->
-        <div class="metrics-grid">
-          <div class="metric-card">
-            <div class="metric-title">銷售額</div>
-            <div class="metric-value">NT$ <span id="stat-revenue">28,650</span></div>
-            <div class="metric-trend up" id="stat-revenue-trend"><i class="fa-solid fa-arrow-trend-up"></i> 較昨日 ▲ 12.5%</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-title">訂單數</div>
-            <div class="metric-value"><span id="stat-orders">156</span></div>
-            <div class="metric-trend up" id="stat-orders-trend"><i class="fa-solid fa-arrow-trend-up"></i> 較昨日 ▲ 8.9%</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-title">平均客單價</div>
-            <div class="metric-value">NT$ <span id="stat-aov">184</span></div>
-            <div class="metric-trend up" id="stat-aov-trend"><i class="fa-solid fa-arrow-trend-up"></i> 較昨日 ▲ 3.7%</div>
-          </div>
-          <div class="metric-card">
-            <div class="metric-title">餐點銷量</div>
-            <div class="metric-value"><span id="stat-items">312</span></div>
-            <div class="metric-trend up" id="stat-items-trend"><i class="fa-solid fa-arrow-trend-up"></i> 較昨日 ▲ 10.1%</div>
-          </div>
-        </div>
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div class="analytics-time-pills" id="analytics-time-pills">
+              <button class="a-pill active" data-range="today">今日</button>
+              <button class="a-pill" data-range="month">本月</button>
+              <button class="a-pill" data-range="year">今年</button>
+              <button class="a-pill" data-range="custom">自訂區間</button>
+            </div>
 
-        <!-- 圖表區 1: 銷售趨勢與熱銷排行 -->
-        <div class="analytics-charts-grid">
-          <div class="chart-card">
-            <div class="chart-header-row">
-              <div class="chart-title">銷售趨勢</div>
-              <div class="chart-legend">
-                <div class="legend-item"><span style="display:inline-block; width:12px; height:3px; background:#255d36;"></span> 銷售額 (元)</div>
-                <div class="legend-item"><span style="display:inline-block; width:10px; height:10px; background:#d7ccc8; border-radius:2px;"></span> 訂單數</div>
+            <div class="date-picker-box">
+              <input type="text" value="2025/05/16" id="analytics-date-input" readonly>
+              <i class="fa-regular fa-calendar"></i>
+            </div>
+          </div>
+        </header>
+
+        <div class="analytics-content-body">
+          
+          <!-- 4 大指標卡片 (銷售額, 訂單數, 平均客單價, 餐點銷量) -->
+          <div class="kpi-cards-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">銷售額</div>
+              <div class="kpi-number">NT$ <span id="kpi-revenue">28,650</span></div>
+              <div class="kpi-trend up" id="kpi-revenue-trend">較昨日 ▲ 12.5%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">訂單數</div>
+              <div class="kpi-number"><span id="kpi-orders">156</span></div>
+              <div class="kpi-trend up" id="kpi-orders-trend">較昨日 ▲ 8.9%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">平均客單價</div>
+              <div class="kpi-number">NT$ <span id="kpi-aov">184</span></div>
+              <div class="kpi-trend up" id="kpi-aov-trend">較昨日 ▲ 3.7%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">餐點銷量</div>
+              <div class="kpi-number"><span id="kpi-items">312</span></div>
+              <div class="kpi-trend up" id="kpi-items-trend">較昨日 ▲ 10.1%</div>
+            </div>
+          </div>
+
+          <!-- 第一列圖表 (銷售趨勢, 品項銷量排行, 分類表現, 付款方式) -->
+          <div class="analytics-grid-row">
+            
+            <!-- 銷售趨勢雙軸圖 -->
+            <div class="chart-box" style="flex: 1.4;">
+              <div class="chart-box-header">
+                <div class="chart-box-title">銷售趨勢</div>
+                <div class="chart-legend-row">
+                  <div class="legend-chip"><span class="line-green"></span> 銷售額 (元)</div>
+                  <div class="legend-chip"><span class="bar-tan"></span> 訂單數</div>
+                </div>
+              </div>
+              <div class="svg-chart-wrapper" id="sales-trend-chart-box">
+                <!-- SVG Dual Axis Chart Rendered by app.js -->
               </div>
             </div>
-            <div style="height: 240px; width: 100%; position: relative;" id="sales-chart-container"></div>
+
+            <!-- 品項銷量排行 Table -->
+            <div class="chart-box" style="flex: 1.1;">
+              <div class="chart-box-title" style="margin-bottom: 12px;">品項銷量排行</div>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>排名</th>
+                    <th>品項</th>
+                    <th>銷量</th>
+                    <th>銷售額</th>
+                  </tr>
+                </thead>
+                <tbody id="table-ranking-tbody">
+                  <!-- Injected by app.js -->
+                </tbody>
+              </table>
+              <div class="table-footer-link" id="link-all-ranking">查看全部</div>
+            </div>
+
+            <!-- 分類表現 -->
+            <div class="chart-box" style="flex: 1;">
+              <div class="chart-box-title" style="margin-bottom: 12px;">分類表現</div>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>分類</th>
+                    <th>銷售額</th>
+                    <th>佔比</th>
+                  </tr>
+                </thead>
+                <tbody id="table-category-tbody">
+                  <!-- Injected by app.js -->
+                </tbody>
+              </table>
+              <div class="table-footer-link">查看全部</div>
+            </div>
+
+            <!-- 付款方式 -->
+            <div class="chart-box" style="flex: 1;">
+              <div class="chart-box-title" style="margin-bottom: 12px;">付款方式</div>
+              <table class="report-table">
+                <thead>
+                  <tr>
+                    <th>付款方式</th>
+                    <th>銷售額</th>
+                    <th>佔比</th>
+                  </tr>
+                </thead>
+                <tbody id="table-payment-tbody">
+                  <!-- Injected by app.js -->
+                </tbody>
+              </table>
+              <div class="table-footer-link">查看全部</div>
+            </div>
+
           </div>
 
-          <div class="chart-card">
-            <div class="chart-title">品項銷量排行</div>
-            <table class="rank-table" id="analytics-dish-ranking-table">
+          <!-- 第二列: 顧客回饋表格 (全寬) -->
+          <div class="chart-box" style="margin-top: 16px;">
+            <div class="chart-box-title" style="margin-bottom: 12px;">顧客回饋</div>
+            <table class="report-table">
               <thead>
                 <tr>
-                  <th>排名</th>
-                  <th>品項</th>
-                  <th>銷量</th>
-                  <th>銷售額</th>
+                  <th>時間</th>
+                  <th>桌次</th>
+                  <th>評分</th>
+                  <th>評論內容</th>
+                  <th>回覆狀態</th>
                 </tr>
               </thead>
-              <tbody id="dish-ranking-tbody"></tbody>
+              <tbody id="table-analytics-feedback-tbody">
+                <!-- Injected by app.js -->
+              </tbody>
             </table>
-            <div class="card-bottom-link" id="btn-view-all-dishes">查看全部 ></div>
-          </div>
-        </div>
-
-        <!-- 圖表區 2: 分類表現與付款方式 -->
-        <div class="analytics-charts-grid">
-          <div class="chart-card">
-            <div class="chart-title">分類表現</div>
-            <div id="category-progress-container"></div>
-            <div class="card-bottom-link">查看全部 ></div>
+            <div class="table-footer-link" id="link-all-feedback">查看全部</div>
           </div>
 
-          <div class="chart-card">
-            <div class="chart-title">付款方式</div>
-            <div id="payment-progress-container"></div>
-            <div class="card-bottom-link">查看全部 ></div>
-          </div>
-        </div>
-
-        <!-- 顧客回饋報表 -->
-        <div class="chart-card" style="margin-bottom: 24px;">
-          <div class="chart-title">顧客回饋</div>
-          <table class="rank-table">
-            <thead>
-              <tr>
-                <th>時間</th>
-                <th>桌次</th>
-                <th>評分</th>
-                <th>評論內容</th>
-                <th>回覆狀態</th>
-              </tr>
-            </thead>
-            <tbody id="analytics-feedback-tbody"></tbody>
-          </table>
-          <div class="card-bottom-link" id="btn-view-all-feedback">查看全部 ></div>
         </div>
       </section>
 
-      <!-- 視圖 3: 櫃台桌次 POS (/staff/counter) -->
-      <section id="counter-view" class="view-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h2>桌次管理與現場結帳 (1–20 桌)</h2>
-          <div style="display: flex; gap: 16px; font-weight: 600; font-size: 0.9rem;">
-            <span><span class="status-dot green" style="display:inline-block;"></span> 使用中</span>
-            <span><span class="status-dot" style="display:inline-block; background:#ddd;"></span> 空桌</span>
+      <!-- ================================================================= -->
+      <!-- 面板 3: 菜單管理 (Menu Admin) -->
+      <!-- ================================================================= -->
+      <section id="panel-menu" class="view-panel">
+        <header class="panel-header">
+          <h1 class="panel-title">菜單管理</h1>
+          <button class="btn btn-primary" id="btn-add-dish"><i class="fa-solid fa-plus"></i> 新增餐點品項</button>
+        </header>
+
+        <div class="panel-inner-container">
+          <div class="chart-box">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>餐點圖片</th>
+                  <th>品項名稱</th>
+                  <th>所屬分類</th>
+                  <th>單價 (NT$)</th>
+                  <th>供應狀態</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-menu-admin-tbody"></tbody>
+            </table>
           </div>
         </div>
-
-        <div class="table-grid" id="counter-table-grid"></div>
       </section>
 
-      <!-- 視圖 4: QR Code 印牌管理 (/admin/tables) -->
-      <section id="qr-admin-view" class="view-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <div>
-            <h2 style="font-weight: 800;">桌次 Permanent QR Code 管理與列印</h2>
-            <p style="font-size: 0.9rem; color: var(--text-secondary);">每張桌次擁有永久固定 Token，顧客掃描後由系統驗證該桌 Session，並自動鎖定防竄改。</p>
+      <!-- ================================================================= -->
+      <!-- 面板 4: 桌次管理 (Table Management & Counter POS) -->
+      <!-- ================================================================= -->
+      <section id="panel-tables" class="view-panel">
+        <header class="panel-header">
+          <h1 class="panel-title">桌次管理與現場結帳 (1–20 桌)</h1>
+          <button class="btn btn-primary" id="btn-batch-download-qr"><i class="fa-solid fa-download"></i> 批次下載 20 桌 QR Code 立牌</button>
+        </header>
+
+        <div class="panel-inner-container">
+          <div class="table-pos-grid" id="container-pos-tables"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 面板 5: 顧客回饋管理 (Staff Feedback View) -->
+      <!-- ================================================================= -->
+      <section id="panel-feedback" class="view-panel">
+        <header class="panel-header">
+          <h1 class="panel-title">顧客回饋與滿意度管理</h1>
+        </header>
+
+        <div class="panel-inner-container">
+          <div class="chart-box">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>時間</th>
+                  <th>桌次</th>
+                  <th>滿意度評分</th>
+                  <th>顧客評論心得</th>
+                  <th>回覆狀態</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="table-staff-feedback-tbody"></tbody>
+            </table>
           </div>
-          <button class="btn btn-primary" id="btn-batch-print-qr"><i class="fa-solid fa-print"></i> 批次列印 20 桌 QR 立牌</button>
-        </div>
-
-        <div class="qr-cards-grid" id="qr-cards-container"></div>
-      </section>
-
-      <!-- 視圖 5: 菜單管理 (/admin/menu) -->
-      <section id="menu-admin-view" class="view-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h2>菜單品項與售罄設定</h2>
-          <button class="btn btn-primary" id="btn-add-menu-item"><i class="fa-solid fa-plus"></i> 新增餐點</button>
-        </div>
-
-        <div class="chart-card">
-          <table class="rank-table" id="menu-admin-table">
-            <thead>
-              <tr>
-                <th>圖片</th>
-                <th>餐點名稱</th>
-                <th>分類</th>
-                <th>售價</th>
-                <th>售罄狀態</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="menu-admin-tbody"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- 視圖 6: 顧客回饋看板 -->
-      <section id="feedback-view-staff" class="view-section">
-        <div class="chart-card">
-          <div class="chart-title">最近顧客餐後回饋</div>
-          <table class="rank-table">
-            <thead>
-              <tr>
-                <th>時間</th>
-                <th>桌次</th>
-                <th>評分</th>
-                <th>評論內容</th>
-                <th>狀態</th>
-              </tr>
-            </thead>
-            <tbody id="feedback-staff-tbody"></tbody>
-          </table>
         </div>
       </section>
 
@@ -339,230 +373,163 @@
 
   </div>
 
-  <!-- 顧客端掃碼點餐 Viewport (/t/:tableToken) -->
-  <div class="modal-overlay" id="mobile-ordering-modal" style="align-items: stretch; background: rgba(0,0,0,0.7);">
-    <div class="mobile-view-wrapper">
+  <!-- ===================================================================== -->
+  <!-- 顧客端手機點餐視窗 (Mobile Ordering Screen - Matching Image 2) -->
+  <!-- ===================================================================== -->
+  <div class="modal-overlay" id="mobile-customer-modal">
+    <div class="mobile-device-shell">
       
-      <div class="mobile-header">
-        <div class="mobile-brand">
-          <i class="fa-solid fa-bowl-food" style="color: #81c784;"></i>
-          <span>小河越南河粉</span>
+      <!-- 顧客端木質頂欄 (Dark Walnut Mobile Header) -->
+      <header class="mobile-top-bar">
+        <button class="mobile-nav-btn" id="btn-mobile-menu-icon"><i class="fa-solid fa-bars"></i></button>
+        <div class="mobile-brand-title">小河越南河粉</div>
+        <div class="mobile-table-dropdown" id="btn-mobile-table-selector">
+          <span id="mobile-current-table-label">3 號桌</span>
+          <i class="fa-solid fa-chevron-down"></i>
         </div>
-        
-        <div class="table-select-pill" id="mobile-table-display">
-          <span id="mobile-table-name">🔒 3 號桌 (已鎖定)</span> <i class="fa-solid fa-chevron-down"></i>
+        <button class="mobile-close-btn" id="btn-close-mobile-sim">&times;</button>
+      </header>
+
+      <!-- 越南經典復古花磚飾邊帶 (Vietnamese Traditional Tile Strip) -->
+      <div class="viet-tile-strip-img"></div>
+
+      <!-- 分類標籤頁籤 (河粉, 小菜, 飲品 with Green underline indicator) -->
+      <div class="mobile-category-bar" id="mobile-category-bar">
+        <div class="mob-cat-tab active" data-cat="cat-1">河粉</div>
+        <div class="mob-cat-tab" data-cat="cat-2">小菜</div>
+        <div class="mob-cat-tab" data-cat="cat-3">飲品</div>
+      </div>
+
+      <!-- 菜單列表主畫面 (Screen 1: Menu List) -->
+      <div class="mobile-body-content" id="mobile-menu-screen">
+        <div id="mobile-items-list-container">
+          <!-- Food Cards Rendered dynamically matching Image 2 -->
         </div>
-
-        <button id="btn-close-mobile-view" style="color: #fff; font-size: 1.2rem; margin-left: 8px;">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
       </div>
 
-      <div class="multi-guest-banner" id="mobile-session-banner">
-        <span><i class="fa-solid fa-lock"></i> 🔒 桌號已防竄改鎖定 (<span id="banner-table-num">3</span>號桌)</span>
-        <span><i class="fa-solid fa-users"></i> 同桌多人獨立加點中</span>
-      </div>
+      <!-- 下單成功主畫面 (Screen 2: Order Success matching Image 2 Right) -->
+      <div class="mobile-body-content" id="mobile-success-screen" style="display: none;">
+        <div class="success-content-wrapper">
+          <div class="success-check-badge">
+            <i class="fa-solid fa-check"></i>
+          </div>
+          <h2 class="success-title">訂單已送出</h2>
+          
+          <img src="storefront_art.jpg" alt="小河越南河粉店面" class="success-artwork-img">
 
-      <div class="viet-tile-strip"></div>
+          <p class="success-thankyou">感謝您的點餐！</p>
+          <p class="success-subtitle">餐點將盡快為您準備，請稍候。</p>
 
-      <div id="mobile-menu-screen">
-        <div id="table-unopened-alert" class="table-closed-alert" style="display: none;"></div>
-        <div class="mobile-nav-tabs" id="mobile-category-tabs"></div>
-        <div class="menu-list-container" id="mobile-items-container"></div>
-      </div>
-
-      <div id="mobile-success-screen" style="display: none; padding: 40px 24px; text-align: center;">
-        <div style="width: 64px; height: 64px; background: var(--herb-green); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; margin: 0 auto 16px auto;">
-          <i class="fa-solid fa-check"></i>
+          <button class="btn-mobile-success-submit" id="btn-mobile-order-again">
+            返回首頁
+          </button>
         </div>
-        <h2 style="font-size: 1.8rem; font-weight: 900; color: var(--herb-green); margin-bottom: 12px;">訂單已送出</h2>
-        
-        <img src="storefront_art.jpg" alt="小河越南河粉店面" class="success-illustration">
-
-        <p style="font-size: 1.1rem; color: var(--text-primary); font-weight: 700; margin-bottom: 8px;">感謝您的點餐！</p>
-        <p style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 24px;">餐點將盡快為您準備，請稍候。</p>
-
-        <button class="btn btn-primary" id="btn-mobile-back-home" style="width: 100%; padding: 14px; font-size: 1.1rem; border-radius: 12px;">
-          返回首頁 / 再次加點
-        </button>
-
-        <button class="btn btn-secondary" id="btn-open-feedback" style="width: 100%; margin-top: 12px; padding: 12px; font-size: 1rem; border-radius: 12px;">
-          <i class="fa-solid fa-star" style="color: #fbc02d;"></i> 填寫餐後滿意度問卷
-        </button>
       </div>
 
-      <div class="floating-cart-bar" id="floating-cart-bar">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div class="cart-icon-badge">
+      <!-- 底部綠色懸浮購物車條 (Floating Cart Bar matching Image 2) -->
+      <div class="mobile-floating-cart-bar" id="mobile-floating-cart">
+        <div class="cart-left-pill">
+          <div class="cart-icon-circle">
             <i class="fa-solid fa-cart-shopping"></i>
-            <span class="cart-count" id="cart-item-count">0</span>
+            <span class="cart-badge-number" id="cart-floating-badge">3</span>
           </div>
-          <span style="font-weight: 700; font-size: 1.05rem;" id="cart-total-text">0 項餐點</span>
+          <span class="cart-floating-text" id="cart-floating-summary">3 項餐點</span>
         </div>
-        <div style="font-weight: 700; font-size: 1.05rem;">
-          查看購物車 <i class="fa-solid fa-chevron-right"></i>
+        <div class="cart-right-action">
+          <span>查看購物車</span>
+          <i class="fa-solid fa-chevron-right"></i>
         </div>
       </div>
 
     </div>
   </div>
 
-  <!-- 相機掃碼模擬視窗 -->
-  <div class="modal-overlay" id="qr-scanner-modal" style="align-items: center;">
-    <div class="cart-drawer" style="max-width: 380px; margin: auto; border-radius: 16px; text-align: center;">
-      <div class="drawer-header">
-        <h3 class="drawer-title"><i class="fa-solid fa-camera"></i> 模擬手機鏡頭掃碼</h3>
-        <button id="btn-close-qr-scanner"><i class="fa-solid fa-xmark"></i></button>
+  <!-- ===================================================================== -->
+  <!-- 購物車滑出式抽屜視窗 (Cart Drawer Modal matching Image 2 Bottom Left) -->
+  <!-- ===================================================================== -->
+  <div class="modal-overlay" id="mobile-cart-drawer-modal">
+    <div class="cart-drawer-shell">
+      <div class="drawer-header-bar">
+        <div class="drawer-header-title">
+          <span id="drawer-table-badge">3 號桌 ∨</span>
+          <span style="font-weight: 800; font-size: 1.1rem; margin-left: 8px;">購物車明細</span>
+        </div>
+        <button class="drawer-close-btn" id="btn-close-cart-drawer">&times;</button>
       </div>
 
-      <div class="scanner-viewfinder">
-        <div class="scanner-corner corner-tl"></div>
-        <div class="scanner-corner corner-tr"></div>
-        <div class="scanner-corner corner-bl"></div>
-        <div class="scanner-corner corner-br"></div>
-        <div class="scanner-laser"></div>
-        <i class="fa-solid fa-qrcode" style="font-size: 5rem; color: rgba(255,255,255,0.2);"></i>
+      <div class="drawer-items-scroll" id="drawer-items-scroll-list">
+        <!-- Cart Items with photo, name, stepper, trash can icon -->
       </div>
 
-      <div style="margin-bottom: 16px;">
-        <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 6px;">選擇要掃描的桌次 QR Code</label>
-        <select id="scanner-table-select" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); font-weight: 700;"></select>
-      </div>
-
-      <button class="btn btn-primary" id="btn-trigger-scan" style="width: 100%; padding: 12px; font-size: 1.05rem;">
-        <i class="fa-solid fa-bolt"></i> 對準 QR Code 並掃描解碼
-      </button>
-    </div>
-  </div>
-
-  <!-- 購物車 Drawer 視窗 -->
-  <div class="modal-overlay" id="cart-drawer-overlay">
-    <div class="cart-drawer">
-      <div class="drawer-header">
-        <h3 class="drawer-title">購物車明細 (<span id="drawer-table-name">3 號桌</span>)</h3>
-        <button id="btn-close-cart-drawer" style="font-size: 1.2rem; color: var(--text-secondary);"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div id="cart-drawer-items-list" style="margin-bottom: 20px;"></div>
-
-      <div style="margin-bottom: 16px;">
-        <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 6px;">付款方式</label>
-        <div class="payment-method-selector">
-          <div class="payment-option selected" data-pay="cash">
+      <div class="drawer-payment-section">
+        <label class="drawer-label">付款方式</label>
+        <div class="drawer-payment-grid">
+          <div class="pay-chip active" data-method="cash">
             <i class="fa-solid fa-money-bill-wave"></i>
-            <div style="margin-top: 4px;">現場付款</div>
+            <span>現場付款</span>
+            <i class="fa-solid fa-circle-check pay-check-icon"></i>
           </div>
-          <div class="payment-option" data-pay="online">
+          <div class="pay-chip" data-method="online">
             <i class="fa-solid fa-credit-card"></i>
-            <div style="margin-top: 4px;">線上付款 (綠界 ECPay)</div>
+            <span>線上付款</span>
           </div>
         </div>
       </div>
 
-      <div style="margin-bottom: 20px;">
-        <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 6px;">餐點備註</label>
-        <textarea id="cart-notes-input" placeholder="有什麼需要特別注意的嗎？(例如：不要香菜、少冰)" rows="2" style="width: 100%; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px;"></textarea>
+      <div class="drawer-note-section">
+        <label class="drawer-label">餐點備註</label>
+        <input type="text" id="drawer-notes-input" placeholder="有什麼需要特別注意的嗎？(例：不要香菜、少冰)" class="drawer-input-box">
       </div>
 
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-weight: 800; font-size: 1.2rem;">
+      <div class="drawer-total-row">
         <span>小計總額</span>
-        <span style="color: var(--herb-green);">NT$ <span id="cart-drawer-total">0</span></span>
+        <span class="drawer-total-price">NT$ <span id="drawer-total-amount">0</span></span>
       </div>
 
-      <button class="btn btn-primary" id="btn-submit-order" style="width: 100%; padding: 14px; font-size: 1.1rem; border-radius: 12px;">
+      <button class="btn-drawer-submit" id="btn-submit-cart-order">
         送出訂單
       </button>
     </div>
   </div>
 
-  <!-- 綠界線上付款模擬視窗 -->
-  <div class="modal-overlay" id="ecpay-modal">
-    <div class="cart-drawer" style="max-width: 400px; margin: auto; border-radius: 16px; text-align: center;">
-      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; color: #1a237e; font-size: 1.2rem; margin-bottom: 16px;">
-        <i class="fa-solid fa-shield-halved" style="color: #2e7d32;"></i> 綠界全方位金流驗證中
-      </div>
-      <p style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;">交易單號: ECPAY-<span id="ecpay-trade-no">20250516998</span></p>
-      
-      <div style="background: #f5f5f5; border-radius: 8px; padding: 16px; margin-bottom: 16px; text-align: left; font-size: 0.9rem;">
-        <div><b>商店名稱：</b>小河越南河粉</div>
-        <div><b>交易金額：</b>NT$ <span id="ecpay-amount">330</span></div>
-        <div><b>付款項目：</b>信用卡 / Apple Pay / TWQR</div>
+  <!-- ===================================================================== -->
+  <!-- 相機 QR 掃碼模擬視窗 (Camera Scanner Simulator) -->
+  <!-- ===================================================================== -->
+  <div class="modal-overlay" id="camera-scanner-modal">
+    <div class="cart-drawer-shell" style="max-width: 380px; text-align: center; border-radius: 16px; margin: auto;">
+      <div class="drawer-header-bar">
+        <div style="font-weight: 800; font-size: 1.1rem;"><i class="fa-solid fa-camera"></i> 模擬手機相機掃碼</div>
+        <button class="drawer-close-btn" id="btn-close-camera-modal">&times;</button>
       </div>
 
-      <div style="font-size: 0.85rem; color: #666; margin-bottom: 20px;">
-        <i class="fa-solid fa-spinner fa-spin"></i> 伺服器正在驗證 CheckMacValue 檢查碼與金額交易號...
+      <div class="camera-viewfinder-box">
+        <div class="corner corner-tl"></div>
+        <div class="corner corner-tr"></div>
+        <div class="corner corner-bl"></div>
+        <div class="corner corner-br"></div>
+        <div class="laser-scanner-line"></div>
+        <i class="fa-solid fa-qrcode" style="font-size: 5rem; color: rgba(255,255,255,0.2);"></i>
       </div>
 
-      <button class="btn btn-primary" id="btn-simulate-ecpay-success" style="width: 100%; padding: 12px;">
-        模擬付款成功並發送 Webhook
+      <div style="margin-bottom: 16px;">
+        <label style="font-weight: 700; font-size: 0.9rem; display: block; margin-bottom: 6px;">選擇要掃描的桌次 QR Code</label>
+        <select id="select-scanner-table" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); font-weight: 700;"></select>
+      </div>
+
+      <button class="btn btn-primary" id="btn-execute-scan" style="width: 100%; padding: 12px; font-size: 1rem;">
+        <i class="fa-solid fa-bolt"></i> 掃碼進入該桌點餐
       </button>
     </div>
   </div>
 
-  <!-- CloudPRNT 出單機模擬視窗 -->
-  <div class="modal-overlay" id="printer-modal">
-    <div class="cart-drawer" style="max-width: 380px; margin: auto; border-radius: 16px; text-align: center;">
+  <!-- 出單機 CloudPRNT 模擬視窗 -->
+  <div class="modal-overlay" id="cloud-printer-modal">
+    <div class="cart-drawer-shell" style="max-width: 380px; text-align: center; border-radius: 16px; margin: auto;">
       <div style="font-size: 1.2rem; font-weight: 800; margin-bottom: 12px;">
-        <i class="fa-solid fa-print"></i> CloudPRNT 印單模擬器
+        <i class="fa-solid fa-print"></i> CloudPRNT 80mm 熱感紙印單模擬
       </div>
-      <div style="background: #fffbe6; border: 1px solid #ffe58f; padding: 10px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 16px;">
-        Star mC-Print3 (80mm 熱感紙卷)
-      </div>
-
-      <div id="receipt-preview-content" style="background: #fff; border: 1px dashed #ccc; padding: 16px; font-family: monospace; font-size: 0.85rem; text-align: left; margin-bottom: 16px;"></div>
-
+      <div id="printer-slip-content" style="background: #fff; border: 1px dashed #999; padding: 16px; font-family: monospace; font-size: 0.85rem; text-align: left; margin-bottom: 16px;"></div>
       <button class="btn btn-secondary" id="btn-close-printer-modal" style="width: 100%;">關閉</button>
-    </div>
-  </div>
-
-  <!-- 顧客餐後滿意度問卷視窗 -->
-  <div class="modal-overlay" id="feedback-form-modal">
-    <div class="cart-drawer" style="max-width: 440px; margin: auto; border-radius: 16px;">
-      <div class="drawer-header">
-        <h3>用餐滿意度問卷</h3>
-        <button id="btn-close-feedback-modal"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div style="text-align: center; margin-bottom: 20px;">
-        <div style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 8px;">整體滿意度評分</div>
-        <div style="font-size: 1.8rem; color: #fbc02d;" id="star-rating-picker">
-          <i class="fa-solid fa-star" data-val="1"></i>
-          <i class="fa-solid fa-star" data-val="2"></i>
-          <i class="fa-solid fa-star" data-val="3"></i>
-          <i class="fa-solid fa-star" data-val="4"></i>
-          <i class="fa-solid fa-star" data-val="5"></i>
-        </div>
-      </div>
-
-      <div style="margin-bottom: 20px;">
-        <label style="font-weight: 700; font-size: 0.95rem; display: block; margin-bottom: 6px;">您的寶貴意見 (限 500 字)</label>
-        <textarea id="feedback-comment-input" rows="3" placeholder="請分享您的用餐體驗，幫助我們持續精進餐點品質與服務！" style="width: 100%; border: 1px solid var(--border-color); border-radius: 8px; padding: 10px;"></textarea>
-      </div>
-
-      <button class="btn btn-primary" id="btn-submit-feedback" style="width: 100%; padding: 12px;">送出回饋</button>
-    </div>
-  </div>
-
-  <!-- 營運分析綜合報表視窗 (Report Modal) -->
-  <div class="modal-overlay" id="report-modal">
-    <div class="cart-drawer" style="max-width: 680px; width: 90%; margin: auto; border-radius: 16px; padding: 24px; background: #fff;">
-      <div class="drawer-header" style="border-bottom: 2px solid var(--gold-accent); padding-bottom: 12px; margin-bottom: 16px;">
-        <h3 style="display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--wood-dark);">
-          <i class="fa-solid fa-chart-pie" style="color: var(--herb-green);"></i> 小河越南河粉 - 營運綜合分析報表
-        </h3>
-        <button id="btn-close-report-modal"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <div id="report-modal-content" style="max-height: 65vh; overflow-y: auto; padding-right: 8px; font-size: 0.95rem; color: #333;">
-        <!-- Dynamic Report HTML rendered by app.js -->
-      </div>
-
-      <div style="display: flex; gap: 12px; margin-top: 20px; justify-content: flex-end;">
-        <button class="btn btn-secondary" id="btn-close-report-modal-2">關閉</button>
-        <button class="btn btn-primary" id="btn-print-report-window" style="background: var(--herb-green); border-color: var(--herb-green);">
-          <i class="fa-solid fa-print"></i> 列印 / 匯出 PDF 報表
-        </button>
-      </div>
     </div>
   </div>
 

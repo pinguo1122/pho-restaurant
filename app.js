@@ -1,620 +1,989 @@
 /**
- * app.js - Controller Layer cho Phở Việt Smart Self-Service System
+ * app.js - Little River Pho Application Controller
+ * High-fidelity implementation matching Image 1 & Image 2 design mockups.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  const store = window.phoStore;
-  let activeCashierOrderId = null;
-  let phoneCart = [];
+  // State
+  let currentPanel = 'panel-kitchen';
+  let activeMobileCategory = 'cat-1';
+  let activeMobileTable = 3;
+  let activeAnalyticsTimeframe = 'today';
+  let soundEnabled = true;
 
-  // Audio Beep for Calling Screen
-  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  function playNotificationDing() {
-    try {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3); // A5
-      gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.5);
-    } catch (e) {
-      console.log('Audio Context restricted until user interaction');
+  // Cart State [{ id, name, price, image_url, quantity }]
+  let mobileCart = [
+    { id: 'item-1', name: '招牌牛肉河粉', price: 180, image_url: 'pho_beef.jpg', quantity: 1 },
+    { id: 'item-3', name: '鮮蝦春捲', price: 90, image_url: 'spring_rolls.jpg', quantity: 1 },
+    { id: 'item-5', name: '越式冰咖啡', price: 60, image_url: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=600&auto=format&fit=crop&q=80', quantity: 1 }
+  ];
+
+  let selectedPaymentMethod = 'cash';
+
+  // Menu Data matching mockup
+  const MENU_ITEMS = [
+    {
+      id: 'item-1',
+      category_id: 'cat-1',
+      name: '招牌牛肉河粉',
+      price: 180,
+      image_url: 'pho_beef.jpg',
+      description: '特選牛骨熬煮24小時濃郁高湯、生牛肉片、洋蔥與九層塔',
+      is_sold_out: false
+    },
+    {
+      id: 'item-2',
+      category_id: 'cat-1',
+      name: '雞肉河粉',
+      price: 160,
+      image_url: 'pho_chicken.jpg',
+      description: '手撕仿土雞肉絲、甘甜清爽雞高湯佐以越南芫荽',
+      is_sold_out: false
+    },
+    {
+      id: 'item-3',
+      category_id: 'cat-2',
+      name: '鮮蝦春捲',
+      price: 90,
+      image_url: 'spring_rolls.jpg',
+      description: '大鮮蝦、米線、薄荷葉包入生春捲皮，附特調花生魚露醬',
+      is_sold_out: false
+    },
+    {
+      id: 'item-4',
+      category_id: 'cat-2',
+      name: '炸春捲',
+      price: 70,
+      image_url: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600&auto=format&fit=crop&q=80',
+      description: '金黃酥脆芋頭香菇豬肉餡，佐生菜與酸甜醋醬',
+      is_sold_out: false
+    },
+    {
+      id: 'item-5',
+      category_id: 'cat-3',
+      name: '越式冰咖啡',
+      price: 60,
+      image_url: 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=600&auto=format&fit=crop&q=80',
+      description: '越南深度烘焙羅布斯塔咖啡豆，搭配濃郁甜煉乳與碎冰',
+      is_sold_out: false
+    },
+    {
+      id: 'item-6',
+      category_id: 'cat-3',
+      name: '越式滴漏咖啡',
+      price: 70,
+      image_url: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop&q=80',
+      description: '現滴傳統金屬滴漏壺，濃郁甘醇體驗',
+      is_sold_out: false
     }
-  }
+  ];
 
-  // --- NAVIGATION ---
-  const navLinks = document.querySelectorAll('.nav-link[data-target]');
-  const viewPanels = document.querySelectorAll('.view-panel');
-  const pageTitle = document.getElementById('current-page-title');
+  // Orders Data matching Image 1 Kanban Board
+  let ordersList = [
+    {
+      id: 'ord-1028',
+      order_number: '1028',
+      table_number: 3,
+      time_tag: '剛才',
+      status: 'new',
+      notes: '不要香菜，牛肉要熟一點',
+      items: [
+        { qty: 1, name: '招牌牛肉河粉' },
+        { qty: 1, name: '鮮蝦春捲' },
+        { qty: 1, name: '越式冰咖啡' }
+      ]
+    },
+    {
+      id: 'ord-1029',
+      order_number: '1029',
+      table_number: 8,
+      time_tag: '1 分鐘前',
+      status: 'new',
+      notes: '少冰',
+      items: [
+        { qty: 2, name: '雞肉河粉' },
+        { qty: 1, name: '越式冰咖啡' }
+      ]
+    },
+    {
+      id: 'ord-1030',
+      order_number: '1030',
+      table_number: 5,
+      time_tag: '2 分鐘前',
+      status: 'new',
+      notes: '',
+      items: [
+        { qty: 1, name: '招牌牛肉河粉' }
+      ]
+    },
+    {
+      id: 'ord-1026',
+      order_number: '1026',
+      table_number: 1,
+      time_tag: '6 分鐘前',
+      status: 'preparing',
+      notes: '牛肉要熟一點',
+      items: [
+        { qty: 1, name: '招牌牛肉河粉' },
+        { qty: 1, name: '炸春捲' }
+      ]
+    },
+    {
+      id: 'ord-1027',
+      order_number: '1027',
+      table_number: 6,
+      time_tag: '8 分鐘前',
+      status: 'preparing',
+      notes: '不要香菜',
+      items: [
+        { qty: 1, name: '雞肉河粉' },
+        { qty: 1, name: '鮮蝦春捲' },
+        { qty: 1, name: '越式冰咖啡' }
+      ]
+    },
+    {
+      id: 'ord-1025',
+      order_number: '1025',
+      table_number: 2,
+      time_tag: '12 分鐘前',
+      status: 'served',
+      notes: '',
+      items: [
+        { qty: 1, name: '招牌牛肉河粉' },
+        { qty: 1, name: '鮮蝦春捲' },
+        { qty: 1, name: '越式冰咖啡' }
+      ]
+    }
+  ];
 
-  const titleMap = {
-    'cashier-view': 'Quầy Thu Ngân & Thanh Toán Tiền Mặt',
-    'kitchen-view': 'Màn Hình Bếp (KDS) - Đơn Hàng Đang Chế Biến',
-    'calling-tv-view': 'Màn Hình Tivi Gọi Số Khách Nhận Món',
-    'return-hub-view': 'Trạm Thu Gom Bát Đĩa & Voucher Tri Ân',
-    'analytics-view': 'Báo Cáo Doanh Thu & Analytics Bán Hàng'
+  // Analytics Data matching Image 1 Bottom
+  const ANALYTICS_DATA = {
+    revenue: '28,650',
+    revenueTrend: '較昨日 ▲ 12.5%',
+    orders: '156',
+    ordersTrend: '較昨日 ▲ 8.9%',
+    aov: '184',
+    aovTrend: '較昨日 ▲ 3.7%',
+    items: '312',
+    itemsTrend: '較昨日 ▲ 10.1%',
+    dishes: [
+      { rank: 1, name: '招牌牛肉河粉', qty: 126, sales: 'NT$ 12,600' },
+      { rank: 2, name: '雞肉河粉', qty: 84, sales: 'NT$ 6,720' },
+      { rank: 3, name: '鮮蝦春捲', qty: 62, sales: 'NT$ 3,720' },
+      { rank: 4, name: '越式冰咖啡', qty: 40, sales: 'NT$ 2,400' },
+      { rank: 5, name: '炸春捲', qty: 27, sales: 'NT$ 1,890' }
+    ],
+    categories: [
+      { name: '河粉', sales: 'NT$ 20,280', percent: '70.8%', color: '#255d36' },
+      { name: '小菜', sales: 'NT$ 4,860', percent: '17.0%', color: '#d1c7be' },
+      { name: '飲品', sales: 'NT$ 3,510', percent: '12.2%', color: '#90a4ae' }
+    ],
+    payments: [
+      { name: '現金', sales: 'NT$ 12,450', percent: '43.5%', color: '#255d36' },
+      { name: '信用卡', sales: 'NT$ 10,230', percent: '35.8%', color: '#90a4ae' },
+      { name: '行動支付', sales: 'NT$ 5,970', percent: '20.9%', color: '#d1c7be' }
+    ],
+    feedback: [
+      { time: '2025/05/16 12:45', table: '3 號桌', rating: 5, comment: '河粉湯頭真的很濃郁，牛肉也很嫩，下次會再來！', status: '已回覆' },
+      { time: '2025/05/16 12:15', table: '8 號桌', rating: 4, comment: '春捲很好吃，但等餐時間稍微長了一點。', status: '已回覆' },
+      { time: '2025/05/16 11:50', table: '5 號桌', rating: 5, comment: '越式冰咖啡超讚！', status: '未回覆' }
+    ]
   };
 
-  navLinks.forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      const targetId = link.getAttribute('data-target');
+  // Initialize
+  initSidebarNavigation();
+  initKitchenKanban();
+  initAnalyticsDashboard();
+  initMobileCustomerView();
+  initCartDrawer();
+  initTableManagement();
+  initMenuManagement();
+  initFeedbackStaffView();
+  initCameraScanner();
 
-      navLinks.forEach(l => l.classList.remove('active'));
-      link.classList.add('active');
+  // ==========================================================================
+  // SIDEBAR NAVIGATION
+  // ==========================================================================
+  function initSidebarNavigation() {
+    const navLinks = document.querySelectorAll('.sidebar-nav .nav-item[data-target]');
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetPanel = link.getAttribute('data-target');
+        switchPanel(targetPanel);
 
-      viewPanels.forEach(panel => {
-        if (panel.id === targetId) {
-          panel.classList.add('active');
+        navLinks.forEach(l => l.classList.remove('active'));
+        link.classList.add('active');
+      });
+    });
+
+    // Printer Reconnect Toggle
+    document.getElementById('btn-reconnect-printer')?.addEventListener('click', () => {
+      const dot = document.getElementById('printer-dot');
+      const text = document.getElementById('printer-text');
+      if (dot.classList.contains('green')) {
+        dot.className = 'dot red';
+        text.textContent = '斷線中';
+        showToast('⚠️ 印表機已模擬斷線');
+      } else {
+        dot.className = 'dot green';
+        text.textContent = '已連線';
+        showToast('✅ 印表機已成功連線');
+      }
+    });
+
+    // Sound toggle
+    document.getElementById('btn-toggle-sound')?.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      const icon = document.querySelector('#btn-toggle-sound i');
+      icon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+      showToast(soundEnabled ? '已開啟聲音提示' : '已關閉聲音提示');
+    });
+  }
+
+  function switchPanel(panelId) {
+    currentPanel = panelId;
+    document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(panelId)?.classList.add('active');
+
+    if (panelId === 'panel-kitchen') renderKanbanCards();
+    if (panelId === 'panel-analytics') renderAnalyticsView();
+    if (panelId === 'panel-tables') renderPosTables();
+    if (panelId === 'panel-menu') renderMenuAdmin();
+    if (panelId === 'panel-feedback') renderStaffFeedback();
+  }
+
+  // ==========================================================================
+  // 1. KITCHEN KANBAN BOARD (Matching Image 1 Top)
+  // ==========================================================================
+  function initKitchenKanban() {
+    renderKanbanCards();
+
+    // Filter pills
+    document.querySelectorAll('#kanban-status-pills .k-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#kanban-status-pills .k-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const filter = pill.getAttribute('data-filter');
+
+        const cols = document.querySelectorAll('.kanban-column');
+        if (filter === 'all') {
+          cols.forEach(c => c.style.display = 'block');
         } else {
-          panel.classList.remove('active');
+          cols.forEach(c => c.style.display = 'none');
+          if (filter === 'new') document.querySelector('.col-new').style.display = 'block';
+          if (filter === 'preparing') document.querySelector('.col-prep').style.display = 'block';
+          if (filter === 'served') document.querySelector('.col-served').style.display = 'block';
         }
       });
-
-      if (titleMap[targetId]) {
-        pageTitle.textContent = titleMap[targetId];
-      }
-
-      refreshAllViews();
     });
-  });
-
-  // --- VIEW RENDERERS ---
-
-  function refreshAllViews() {
-    renderCashierView();
-    renderKitchenView();
-    renderCallingTvView();
-    renderReturnHubView();
-    renderAnalyticsView();
-    updateSidebarBadges();
   }
 
-  function updateSidebarBadges() {
-    const orders = store.getOrders();
-    const unpaidCount = orders.filter(o => o.payment_status === 'unpaid').length;
-    const prepCount = orders.filter(o => o.status === 'preparing').length;
+  function renderKanbanCards() {
+    const cNew = document.getElementById('container-kanban-new');
+    const cPrep = document.getElementById('container-kanban-prep');
+    const cServed = document.getElementById('container-kanban-served');
 
-    document.getElementById('pending-cash-badge').textContent = unpaidCount;
-    document.getElementById('kitchen-prep-badge').textContent = prepCount;
+    if (!cNew || !cPrep || !cServed) return;
+
+    cNew.innerHTML = '';
+    cPrep.innerHTML = '';
+    cServed.innerHTML = '';
+
+    const newOrders = ordersList.filter(o => o.status === 'new');
+    const prepOrders = ordersList.filter(o => o.status === 'preparing');
+    const servedOrders = ordersList.filter(o => o.status === 'served');
+
+    document.getElementById('badge-new-count').textContent = newOrders.length;
+    document.getElementById('badge-prep-count').textContent = prepOrders.length;
+    document.getElementById('badge-served-count').textContent = servedOrders.length;
+
+    newOrders.forEach(o => cNew.appendChild(createKanbanCardElement(o)));
+    prepOrders.forEach(o => cPrep.appendChild(createKanbanCardElement(o)));
+    servedOrders.forEach(o => cServed.appendChild(createKanbanCardElement(o)));
   }
 
-  // 1. CASHIER POS VIEW
-  function renderCashierView() {
-    const unpaidListContainer = document.getElementById('cashier-unpaid-list');
-    const orders = store.getOrders().filter(o => o.payment_status === 'unpaid');
+  function createKanbanCardElement(o) {
+    const div = document.createElement('div');
+    div.className = 'kanban-order-card';
 
-    if (orders.length === 0) {
-      unpaidListContainer.innerHTML = `
-        <div class="empty-state" style="text-align: center; padding: 30px; color: var(--text-muted);">
-          <i class="fa-solid fa-circle-check" style="font-size: 2.5rem; color: #4caf50; margin-bottom: 10px;"></i>
-          <p>Không có đơn hàng nào đang chờ thanh toán tiền mặt</p>
-        </div>
+    const itemsHtml = o.items.map(i => `
+      <div class="dish-row">
+        <span class="qty">${i.qty}</span>
+        <span class="name">${i.name}</span>
+      </div>
+    `).join('');
+
+    let actionButtons = '';
+    if (o.status === 'new') {
+      actionButtons = `
+        <button class="btn-card-primary btn-accept" data-id="${o.id}"><i class="fa-solid fa-check"></i> 確認接單</button>
+        <button class="btn-card-outline btn-print" data-id="${o.id}"><i class="fa-solid fa-print"></i> 列印</button>
       `;
-    } else {
-      unpaidListContainer.innerHTML = orders.map(ord => `
-        <div class="order-card-item ${ord.id === activeCashierOrderId ? 'selected' : ''}" data-id="${ord.id}">
-          <div class="order-card-head">
-            <span class="order-num">Đơn #${ord.order_number}</span>
-            <span class="table-tag">${ord.type === 'takeaway' ? '🥡 Mang Về' : `🍜 Bàn ${ord.table_number}`}</span>
-          </div>
-          <div class="order-card-items-summary">
-            ${ord.items.map(i => `${i.name} x${i.quantity}`).join(', ')}
-          </div>
-          <div class="order-card-foot">
-            <span style="font-size: 0.8rem; color: var(--text-muted);">${new Date(ord.created_at).toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'})}</span>
-            <span class="price-bold">${ord.total_amount.toLocaleString('vi-VN')} đ</span>
-          </div>
-        </div>
-      `).join('');
-
-      // Add click listeners to order items
-      unpaidListContainer.querySelectorAll('.order-card-item').forEach(card => {
-        card.addEventListener('click', () => {
-          activeCashierOrderId = card.getAttribute('data-id');
-          renderCashierView();
-        });
-      });
-    }
-
-    renderCashierOrderDetails();
-  }
-
-  function renderCashierOrderDetails() {
-    const detailsContainer = document.getElementById('cashier-active-order-details');
-    if (!activeCashierOrderId) {
-      detailsContainer.innerHTML = `
-        <div class="empty-state" style="text-align: center; padding: 40px; color: var(--text-muted);">
-          <i class="fa-solid fa-hand-pointer" style="font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5;"></i>
-          <p>Vui lòng chọn 1 đơn hàng bên trái để thực hiện thu tiền mặt</p>
-        </div>
+    } else if (o.status === 'preparing') {
+      actionButtons = `
+        <button class="btn-card-orange btn-finish" data-id="${o.id}"><i class="fa-solid fa-play"></i> 開始製作</button>
+        <button class="btn-card-outline btn-print" data-id="${o.id}"><i class="fa-solid fa-print"></i> 列印</button>
       `;
-      return;
+    } else if (o.status === 'served') {
+      actionButtons = `
+        <button class="btn-card-primary btn-done" data-id="${o.id}"><i class="fa-solid fa-check"></i> 完成出餐</button>
+        <button class="btn-card-outline btn-print" data-id="${o.id}"><i class="fa-solid fa-print"></i> 列印</button>
+        <button class="btn-card-outline btn-reprint" data-id="${o.id}"><i class="fa-solid fa-rotate"></i> 重新列印</button>
+      `;
     }
 
-    const order = store.getOrders().find(o => o.id === activeCashierOrderId);
-    if (!order || order.payment_status === 'paid') {
-      activeCashierOrderId = null;
-      renderCashierOrderDetails();
-      return;
-    }
-
-    const total = order.total_amount;
-
-    detailsContainer.innerHTML = `
-      <div style="background-color: #fff; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed var(--border-color);">
-          <h4 style="font-size: 1.2rem; font-weight: 800; color: var(--wood-dark);">Đơn #${order.order_number} (${order.type === 'takeaway' ? 'Mang Về' : `Bàn ${order.table_number}`})</h4>
-          <span class="badge badge-warning">Chờ Tiền Mặt</span>
+    div.innerHTML = `
+      <div class="card-top-row">
+        <div class="card-table-title">${o.table_number} 號桌</div>
+        <div>
+          <div class="card-order-id">訂單 #${o.order_number}</div>
+          <div class="card-time-tag">${o.time_tag}</div>
         </div>
+      </div>
 
-        <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px;">
-          <thead>
-            <tr style="border-bottom: 1px solid #eee; text-align: left; color: var(--text-muted);">
-              <th style="padding: 6px 0;">Món ăn</th>
-              <th style="text-align: center;">SL</th>
-              <th style="text-align: right;">Đơn giá</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${order.items.map(item => `
-              <tr style="border-bottom: 1px solid #fafafa;">
-                <td style="padding: 8px 0; font-weight: 600;">${item.name}</td>
-                <td style="text-align: center;">${item.quantity}</td>
-                <td style="text-align: right;">${item.subtotal.toLocaleString('vi-VN')} đ</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
+      <div class="card-dish-list">
+        ${itemsHtml}
+      </div>
 
-        ${order.notes ? `<div style="background: #fff8e1; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; color: #e65100; font-weight: 600; margin-bottom: 12px;"><i class="fa-solid fa-comment-dots"></i> Ghi chú: ${order.notes}</div>` : ''}
+      ${o.notes ? `<div class="card-note-box">備註：${o.notes}</div>` : ''}
 
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 2px solid var(--wood-dark); font-size: 1.1rem;">
-          <span style="font-weight: 700;">TỔNG TIỀN PHẢI THU:</span>
-          <span style="font-weight: 900; font-size: 1.4rem; color: var(--chili-red);">${total.toLocaleString('vi-VN')} đ</span>
-        </div>
-
-        <!-- Cash Input Form -->
-        <div class="payment-box">
-          <label style="font-weight: 700; font-size: 0.9rem;"><i class="fa-solid fa-money-bill-1-wave"></i> Tiền Mặt Khách Đưa (VNĐ):</label>
-          <div class="cash-input-group">
-            <input type="number" class="cash-input" id="input-cash-amount" value="${total}" step="5000">
-          </div>
-
-          <div class="quick-cash-btns">
-            <button class="btn-quick-cash" data-val="${total}">Vừa đủ (${total.toLocaleString('vi-VN')}đ)</button>
-            <button class="btn-quick-cash" data-val="100000">100.000đ</button>
-            <button class="btn-quick-cash" data-val="200000">200.000đ</button>
-            <button class="btn-quick-cash" data-val="500000">500.000đ</button>
-          </div>
-
-          <div class="cash-change-display" id="cash-change-box">
-            <span>Tiền Thừa Trả Khách:</span>
-            <span id="cash-change-value">0 đ</span>
-          </div>
-
-          <button class="btn btn-success btn-lg" id="btn-process-cash-pay" style="width: 100%; margin-top: 16px;">
-            <i class="fa-solid fa-print"></i> XÁC NHẬN THU TIỀN & IN HÓA ĐƠN
-          </button>
-        </div>
+      <div class="card-actions-row">
+        ${actionButtons}
       </div>
     `;
 
-    const cashInput = document.getElementById('input-cash-amount');
-    const changeVal = document.getElementById('cash-change-value');
+    div.querySelector('.btn-accept')?.addEventListener('click', () => {
+      o.status = 'preparing';
+      o.time_tag = '剛才';
+      renderKanbanCards();
+      showToast(`已接單 #${o.order_number} (${o.table_number}號桌)`);
+    });
 
-    function calculateChange() {
-      const received = parseFloat(cashInput.value) || 0;
-      const change = received - total;
-      if (change >= 0) {
-        changeVal.textContent = change.toLocaleString('vi-VN') + ' đ';
-      } else {
-        changeVal.textContent = 'Thiếu ' + Math.abs(change).toLocaleString('vi-VN') + ' đ';
-      }
-    }
+    div.querySelector('.btn-finish')?.addEventListener('click', () => {
+      o.status = 'served';
+      o.time_tag = '剛才';
+      renderKanbanCards();
+      showToast(`訂單 #${o.order_number} 製作完成，待上菜`);
+    });
 
-    cashInput.addEventListener('input', calculateChange);
-    calculateChange();
+    div.querySelector('.btn-done')?.addEventListener('click', () => {
+      ordersList = ordersList.filter(item => item.id !== o.id);
+      renderKanbanCards();
+      showToast(`訂單 #${o.order_number} 已完成上菜`);
+    });
 
-    detailsContainer.querySelectorAll('.btn-quick-cash').forEach(btn => {
-      btn.addEventListener('click', () => {
-        cashInput.value = btn.getAttribute('data-val');
-        calculateChange();
+    div.querySelector('.btn-print')?.addEventListener('click', () => {
+      openPrintSlipModal(o);
+    });
+
+    div.querySelector('.btn-reprint')?.addEventListener('click', () => {
+      openPrintSlipModal(o);
+    });
+
+    return div;
+  }
+
+  // ==========================================================================
+  // 2. OPERATIONS ANALYTICS (Matching Image 1 Bottom)
+  // ==========================================================================
+  function initAnalyticsDashboard() {
+    renderAnalyticsView();
+
+    document.querySelectorAll('#analytics-time-pills .a-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#analytics-time-pills .a-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeAnalyticsTimeframe = pill.getAttribute('data-range');
+        renderAnalyticsView();
       });
     });
 
-    document.getElementById('btn-process-cash-pay').addEventListener('click', () => {
-      const received = parseFloat(cashInput.value) || 0;
-      try {
-        const updatedOrder = store.processCashPayment(order.id, received);
-        showReceiptModal(updatedOrder);
-        activeCashierOrderId = null;
-        refreshAllViews();
-      } catch (err) {
-        alert(err.message);
-      }
+    document.getElementById('link-all-ranking')?.addEventListener('click', () => {
+      showToast('已展開全部品項銷售報表');
+    });
+
+    document.getElementById('link-all-feedback')?.addEventListener('click', () => {
+      switchPanel('panel-feedback');
+      document.querySelectorAll('.sidebar-nav .nav-item').forEach(l => l.classList.remove('active'));
+      document.querySelector('.sidebar-nav .nav-item[data-target="panel-feedback"]').classList.add('active');
     });
   }
 
-  // 2. KITCHEN KDS VIEW
-  function renderKitchenView() {
-    const kdsContainer = document.getElementById('kds-orders-grid');
-    const prepOrders = store.getOrders().filter(o => o.status === 'preparing');
-    document.getElementById('kds-active-count').textContent = `${prepOrders.length} Đơn Đang Làm`;
-
-    if (prepOrders.length === 0) {
-      kdsContainer.innerHTML = `
-        <div style="grid-column: 1/-1; text-align: center; padding: 50px; background: #fff; border-radius: var(--radius-md); color: var(--text-muted);">
-          <i class="fa-solid fa-utensils" style="font-size: 3rem; margin-bottom: 12px; color: #4caf50;"></i>
-          <p style="font-size: 1.1rem; font-weight: 600;">Bếp hiện tại đã làm xong hết các đơn!</p>
-        </div>
-      `;
-      return;
-    }
-
-    kdsContainer.innerHTML = prepOrders.map(ord => `
-      <div class="kds-card">
-        <div class="kds-card-head">
-          <span class="kds-order-no">Đơn #${ord.order_number}</span>
-          <span class="table-tag">${ord.type === 'takeaway' ? '🥡 Mang Về' : `Bàn ${ord.table_number}`}</span>
-        </div>
-
-        <div style="font-size: 0.8rem; color: var(--text-muted);">
-          Thanh toán lúc: ${new Date(ord.paid_at || ord.created_at).toLocaleTimeString('vi-VN')}
-        </div>
-
-        <div class="kds-items-list" style="margin: 10px 0;">
-          ${ord.items.map(i => `
-            <div class="kds-item-line">
-              <span>${i.name}</span>
-              <span style="font-weight: 800; color: var(--chili-red);">x${i.quantity}</span>
-            </div>
-          `).join('')}
-        </div>
-
-        ${ord.notes ? `<div class="kds-notes"><i class="fa-solid fa-triangle-exclamation"></i> ${ord.notes}</div>` : ''}
-
-        <button class="btn btn-success btn-finish-kds" data-id="${ord.id}" style="margin-top: auto; width: 100%;">
-          <i class="fa-solid fa-check"></i> HOÀN THÀNH MÓN & GỌI KHÁCH
-        </button>
-      </div>
-    `).join('');
-
-    kdsContainer.querySelectorAll('.btn-finish-kds').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const orderId = btn.getAttribute('data-id');
-        store.updateOrderStatus(orderId, 'ready');
-        playNotificationDing();
-        refreshAllViews();
-      });
-    });
-  }
-
-  // 3. TV CALLING DISPLAY
-  function renderCallingTvView() {
-    const orders = store.getOrders();
-    const prepNumbers = orders.filter(o => o.status === 'preparing').map(o => o.order_number);
-    const readyNumbers = orders.filter(o => o.status === 'ready').map(o => o.order_number);
-
-    const prepContainer = document.getElementById('tv-preparing-numbers');
-    const readyContainer = document.getElementById('tv-ready-numbers');
-
-    prepContainer.innerHTML = prepNumbers.length > 0 
-      ? prepNumbers.map(n => `<div class="tv-num-card">${n}</div>`).join('')
-      : '<div style="color: #666; font-size: 1rem;">Không có đơn</div>';
-
-    readyContainer.innerHTML = readyNumbers.length > 0
-      ? readyNumbers.map(n => `<div class="tv-num-card">${n}</div>`).join('')
-      : '<div style="color: #666; font-size: 1rem;">Không có đơn</div>';
-  }
-
-  // Clock tick for TV screen
-  setInterval(() => {
-    const clockEl = document.getElementById('tv-clock-time');
-    if (clockEl) {
-      clockEl.textContent = new Date().toLocaleTimeString('vi-VN');
-    }
-  }, 1000);
-
-  // 4. RETURN HUB & VOUCHERS
-  function renderReturnHubView() {
-    const listEl = document.getElementById('return-voucher-list');
-    const vouchers = store.getVouchers();
-
-    if (vouchers.length === 0) {
-      listEl.innerHTML = '<p style="color: var(--text-muted);">Chưa có voucher nào được phát hành.</p>';
-      return;
-    }
-
-    listEl.innerHTML = vouchers.map(v => `
-      <div class="voucher-card">
-        <div>
-          <div class="v-code"><i class="fa-solid fa-gift" style="color: var(--gold-accent);"></i> ${v.code}</div>
-          <div style="font-size: 0.85rem; color: var(--herb-green); font-weight: 700;">${v.discount}</div>
-        </div>
-        <span style="font-size: 0.75rem; color: var(--text-muted);">${v.created_at}</span>
-      </div>
-    `).join('');
-  }
-
-  document.getElementById('btn-sim-customer-clean').addEventListener('click', () => {
-    const voucher = store.generateCleanVoucher();
-    alert(`🎉 CẢM ƠN QUÝ KHÁCH ĐÃ TỰ DỌN BÁT ĐĨA!\n\nHệ thống vừa tạo 1 Voucher Tri Ân:\n👉 Mã: ${voucher.code}\n👉 Ưu đãi: ${voucher.discount}`);
-    refreshAllViews();
-  });
-
-  // 5. ANALYTICS & REVENUE DASHBOARD
   function renderAnalyticsView() {
-    const stats = store.getRevenueStats();
+    const data = ANALYTICS_DATA;
 
-    document.getElementById('stat-total-revenue').textContent = stats.totalRevenue.toLocaleString('vi-VN') + ' đ';
-    document.getElementById('stat-cash-total').textContent = stats.cashTotal.toLocaleString('vi-VN') + ' đ';
-    document.getElementById('stat-total-orders').textContent = stats.totalOrders + ' Đơn';
-    document.getElementById('stat-avg-order').textContent = stats.avgOrderValue.toLocaleString('vi-VN') + ' đ';
+    document.getElementById('kpi-revenue').textContent = data.revenue;
+    document.getElementById('kpi-revenue-trend').textContent = data.revenueTrend;
 
-    const topListEl = document.getElementById('stat-top-items');
-    topListEl.innerHTML = stats.topItems.map((item, idx) => `
-      <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 0.9rem;">
-        <span><strong>#${idx + 1}</strong> ${item.name}</span>
-        <span style="font-weight: 700; color: var(--herb-green);">${item.qty} tô/phần</span>
-      </div>
+    document.getElementById('kpi-orders').textContent = data.orders;
+    document.getElementById('kpi-orders-trend').textContent = data.ordersTrend;
+
+    document.getElementById('kpi-aov').textContent = data.aov;
+    document.getElementById('kpi-aov-trend').textContent = data.aovTrend;
+
+    document.getElementById('kpi-items').textContent = data.items;
+    document.getElementById('kpi-items-trend').textContent = data.itemsTrend;
+
+    // Render Dual Axis SVG Trend Chart
+    renderSalesTrendSVG();
+
+    // Render Top 5 Ranking Table
+    const rankTbody = document.getElementById('table-ranking-tbody');
+    if (rankTbody) {
+      rankTbody.innerHTML = data.dishes.map(d => `
+        <tr>
+          <td><b>${d.rank}</b></td>
+          <td><b>${d.name}</b></td>
+          <td>${d.qty}</td>
+          <td><b>${d.sales}</b></td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Category Table
+    const catTbody = document.getElementById('table-category-tbody');
+    if (catTbody) {
+      catTbody.innerHTML = data.categories.map(c => `
+        <tr>
+          <td><b>${c.name}</b></td>
+          <td>${c.sales}</td>
+          <td style="width: 80px;">
+            <div>${c.percent}</div>
+            <div class="progress-bar-thin"><div class="progress-fill" style="width: ${c.percent}; background-color: ${c.color};"></div></div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Payment Table
+    const payTbody = document.getElementById('table-payment-tbody');
+    if (payTbody) {
+      payTbody.innerHTML = data.payments.map(p => `
+        <tr>
+          <td><b>${p.name}</b></td>
+          <td>${p.sales}</td>
+          <td style="width: 80px;">
+            <div>${p.percent}</div>
+            <div class="progress-bar-thin"><div class="progress-fill" style="width: ${p.percent}; background-color: ${p.color};"></div></div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Feedback Table
+    const fbTbody = document.getElementById('table-analytics-feedback-tbody');
+    if (fbTbody) {
+      fbTbody.innerHTML = data.feedback.map(f => {
+        const stars = '★'.repeat(f.rating) + '☆'.repeat(5 - f.rating);
+        const tagColor = f.status === '已回覆' ? '#16a34a' : '#dc2626';
+        return `
+          <tr>
+            <td>${f.time}</td>
+            <td><b>${f.table}</b></td>
+            <td style="color: #f59e0b; font-size: 1rem;">${stars}</td>
+            <td>${f.comment}</td>
+            <td style="color: ${tagColor}; font-weight: 700;">${f.status}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+  }
+
+  function renderSalesTrendSVG() {
+    const box = document.getElementById('sales-trend-chart-box');
+    if (!box) return;
+
+    const width = 500;
+    const height = 180;
+    const paddingLeft = 35;
+    const paddingRight = 35;
+    const paddingTop = 15;
+    const paddingBottom = 30;
+
+    const points = [
+      { time: '00:00', sales: 0, orders: 0 },
+      { time: '04:00', sales: 0, orders: 0 },
+      { time: '08:00', sales: 3200, orders: 18 },
+      { time: '12:00', sales: 14800, orders: 82 },
+      { time: '16:00', sales: 18200, orders: 98 },
+      { time: '20:00', sales: 28650, orders: 156 }
+    ];
+
+    const maxSales = 32000;
+    const maxOrders = 180;
+
+    const getX = (i) => paddingLeft + (i / (points.length - 1)) * (width - paddingLeft - paddingRight);
+    const getYSales = (val) => height - paddingBottom - (val / maxSales) * (height - paddingTop - paddingBottom);
+    const getYOrders = (val) => height - paddingBottom - (val / maxOrders) * (height - paddingTop - paddingBottom);
+
+    const bars = points.map((p, i) => {
+      const x = getX(i) - 8;
+      const y = getYOrders(p.orders);
+      const h = height - paddingBottom - y;
+      return `<rect x="${x}" y="${y}" width="16" height="${h}" fill="#d1c7be" rx="2" opacity="0.85"/>`;
+    }).join('');
+
+    let pathD = `M ${getX(0)} ${getYSales(points[0].sales)}`;
+    points.forEach((p, i) => {
+      if (i > 0) {
+        const prevX = getX(i - 1);
+        const prevY = getYSales(points[i - 1].sales);
+        const currX = getX(i);
+        const currY = getYSales(p.sales);
+        const cp1x = prevX + (currX - prevX) / 2;
+        const cp2x = prevX + (currX - prevX) / 2;
+        pathD += ` C ${cp1x} ${prevY}, ${cp2x} ${currY}, ${currX} ${currY}`;
+      }
+    });
+
+    const dots = points.map((p, i) => `
+      <circle cx="${getX(i)}" cy="${getYSales(p.sales)}" r="4.5" fill="#255d36" stroke="#ffffff" stroke-width="2"/>
+      <text x="${getX(i)}" y="${height - 10}" font-size="10" font-weight="600" text-anchor="middle" fill="#6b7280">${p.time}</text>
     `).join('');
-  }
 
-  // --- SMARTPHONE SIMULATOR ---
-  const phoneModal = document.getElementById('modal-phone-simulator');
-  const btnOpenPhone = document.getElementById('btn-open-customer-phone');
-  const btnQuickPhone = document.getElementById('btn-quick-customer-sim');
-  const btnClosePhone = document.getElementById('btn-close-phone-sim');
-
-  function openPhoneModal() {
-    phoneCart = [];
-    renderPhoneMenu();
-    phoneModal.classList.add('active');
-  }
-
-  [btnOpenPhone, btnQuickPhone].forEach(b => b.addEventListener('click', openPhoneModal));
-  btnClosePhone.addEventListener('click', () => phoneModal.classList.remove('active'));
-
-  function renderPhoneMenu() {
-    const container = document.getElementById('phone-menu-container');
-    const items = store.getMenuItems();
-    const categories = store.getCategories();
-
-    container.innerHTML = categories.map(cat => {
-      const catItems = items.filter(i => i.category_id === cat.id);
+    const gridLines = [0, 0.5, 1.0].map(ratio => {
+      const y = height - paddingBottom - ratio * (height - paddingTop - paddingBottom);
+      const val = Math.round((ratio * maxSales) / 1000);
       return `
-        <div style="margin-bottom: 16px;">
-          <h4 style="font-size: 0.9rem; color: var(--wood-dark); margin-bottom: 8px; border-bottom: 1px solid #ddd; padding-bottom: 4px;">${cat.name}</h4>
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            ${catItems.map(item => `
-              <div style="display: flex; gap: 10px; background: #fff; padding: 8px; border-radius: 8px; border: 1px solid #eee; align-items: center;">
-                <img src="${item.image_url}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
-                <div style="flex: 1;">
-                  <div style="font-size: 0.85rem; font-weight: 700;">${item.name}</div>
-                  <div style="font-size: 0.8rem; color: var(--chili-red); font-weight: 800;">${item.price.toLocaleString('vi-VN')} đ</div>
-                </div>
-                <button class="btn btn-primary btn-sm btn-add-phone-cart" data-id="${item.id}" style="padding: 4px 10px;">+ Thêm</button>
-              </div>
-            `).join('')}
+        <line x1="${paddingLeft}" y1="${y}" x2="${width - paddingRight}" y2="${y}" stroke="#f3f4f6" stroke-dasharray="2 2"/>
+        <text x="${paddingLeft - 6}" y="${y + 4}" font-size="9" text-anchor="end" fill="#9ca3af">${val}K</text>
+      `;
+    }).join('');
+
+    box.innerHTML = `
+      <svg viewBox="0 0 ${width} ${height}" style="width: 100%; height: 100%;">
+        ${gridLines}
+        ${bars}
+        <path d="${pathD}" fill="none" stroke="#255d36" stroke-width="2.5" stroke-linecap="round"/>
+        ${dots}
+      </svg>
+    `;
+  }
+
+  // ==========================================================================
+  // 3. CUSTOMER MOBILE VIEW (Matching Image 2)
+  // ==========================================================================
+  function initMobileCustomerView() {
+    const modal = document.getElementById('mobile-customer-modal');
+    const openBtn = document.getElementById('btn-open-mobile-sim');
+    const closeBtn = document.getElementById('btn-close-mobile-sim');
+
+    openBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      modal.classList.add('active');
+      renderMobileCategoryItems();
+      updateMobileCartUI();
+    });
+
+    closeBtn?.addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+
+    // Category Tabs
+    document.querySelectorAll('.mob-cat-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.mob-cat-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeMobileCategory = tab.getAttribute('data-cat');
+        renderMobileCategoryItems();
+      });
+    });
+
+    // Mobile Table Selector Dropdown
+    document.getElementById('btn-mobile-table-selector')?.addEventListener('click', () => {
+      const nextTable = (activeMobileTable % 20) + 1;
+      activeMobileTable = nextTable;
+      document.getElementById('mobile-current-table-label').textContent = `${nextTable} 號桌`;
+      document.getElementById('drawer-table-badge').textContent = `${nextTable} 號桌 ∨`;
+      showToast(`已切換為第 ${nextTable} 桌視角`);
+    });
+
+    // Return to Menu from Success Screen
+    document.getElementById('btn-mobile-order-again')?.addEventListener('click', () => {
+      document.getElementById('mobile-success-screen').style.display = 'none';
+      document.getElementById('mobile-menu-screen').style.display = 'block';
+    });
+  }
+
+  function renderMobileCategoryItems() {
+    const container = document.getElementById('mobile-items-list-container');
+    if (!container) return;
+
+    const filtered = MENU_ITEMS.filter(i => i.category_id === activeMobileCategory);
+
+    container.innerHTML = filtered.map(item => {
+      const inCart = mobileCart.find(c => c.id === item.id);
+      const qty = inCart ? inCart.quantity : 1;
+
+      return `
+        <div class="mob-food-card">
+          <img src="${item.image_url}" alt="${item.name}" class="mob-dish-thumb">
+          <div class="mob-dish-info">
+            <div class="mob-dish-name">${item.name}</div>
+            
+            <div class="mob-stepper-box">
+              <button class="mob-stepper-btn btn-mob-minus" data-id="${item.id}">—</button>
+              <span class="mob-stepper-val" id="stepper-val-${item.id}">${qty}</span>
+              <button class="mob-stepper-btn btn-mob-plus" data-id="${item.id}">+</button>
+            </div>
+
+            <button class="btn-mob-add" data-id="${item.id}">加入</button>
           </div>
         </div>
       `;
     }).join('');
 
-    container.querySelectorAll('.btn-add-phone-cart').forEach(btn => {
+    container.querySelectorAll('.btn-mob-plus').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
-        const item = items.find(i => i.id === id);
-        const existing = phoneCart.find(c => c.menu_item_id === id);
-        if (existing) {
-          existing.quantity++;
-        } else {
-          phoneCart.push({ menu_item_id: id, name: item.name, unit_price: item.price, quantity: 1 });
-        }
-        updatePhoneCartBar();
+        const span = document.getElementById(`stepper-val-${id}`);
+        let val = parseInt(span.textContent) || 1;
+        span.textContent = val + 1;
       });
     });
 
-    updatePhoneCartBar();
-  }
-
-  function updatePhoneCartBar() {
-    const totalCount = phoneCart.reduce((sum, i) => sum + i.quantity, 0);
-    const totalPrice = phoneCart.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
-
-    document.getElementById('phone-cart-count').textContent = totalCount;
-    document.getElementById('phone-cart-total').textContent = totalPrice.toLocaleString('vi-VN') + ' đ';
-  }
-
-  document.getElementById('btn-phone-submit-order').addEventListener('click', () => {
-    if (phoneCart.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 món phở!');
-      return;
-    }
-
-    const tableNum = document.getElementById('phone-sim-table-num').textContent;
-    const newOrd = store.createCustomerOrder({
-      table_number: tableNum,
-      type: 'dine_in',
-      items: phoneCart,
-      notes: 'Khách gọi từ QR Smartphone'
+    container.querySelectorAll('.btn-mob-minus').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const span = document.getElementById(`stepper-val-${id}`);
+        let val = parseInt(span.textContent) || 1;
+        if (val > 1) span.textContent = val - 1;
+      });
     });
 
-    alert(`✅ ĐÃ GỬI ĐƠN GỌI MÓN THÀNH CÔNG!\n\nMã Đơn Hàng Của Bạn: #${newOrd.order_number}\n\n👉 Vui lòng di chuyển đến Quầy Thu Ngân đọc Số Đơn #${newOrd.order_number} để thanh toán TIỀN MẶT.`);
-    phoneModal.classList.remove('active');
-    refreshAllViews();
-  });
+    container.querySelectorAll('.btn-mob-add').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const item = MENU_ITEMS.find(i => i.id === id);
+        const qtySpan = document.getElementById(`stepper-val-${id}`);
+        const qty = parseInt(qtySpan.textContent) || 1;
 
-  // --- THERMAL RECEIPT MODAL ---
-  const receiptModal = document.getElementById('modal-receipt-preview');
-  const btnCloseReceipt = document.getElementById('btn-close-receipt-modal');
-  const btnDoneReceipt = document.getElementById('btn-confirm-print-done');
+        const exist = mobileCart.find(c => c.id === id);
+        if (exist) {
+          exist.quantity += qty;
+        } else {
+          mobileCart.push({
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            image_url: item.image_url,
+            quantity: qty
+          });
+        }
 
-  function showReceiptModal(order) {
-    const receiptContent = document.getElementById('receipt-paper-content');
-    const now = new Date().toLocaleString('vi-VN');
-
-    receiptContent.innerHTML = `
-      <div class="title">🍜 PHỞ VIỆT SMART</div>
-      <div class="sub">Quán Phở Tự Phục Vụ Thông Minh<br>ĐC: 123 Đường Phở Việt, Q.1, TP.HCM</div>
-      <div class="line"></div>
-      <div><strong>HÓA ĐƠN THU NGÂN - ĐƠN #${order.order_number}</strong></div>
-      <div>Bàn: ${order.type === 'takeaway' ? 'Mang Về' : `Số ${order.table_number}`} | Giờ: ${now}</div>
-      <div>Thu ngân: Cashier 01</div>
-      <div class="line"></div>
-      ${order.items.map(i => `
-        <div style="display: flex; justify-content: space-between;">
-          <span>${i.name} x${i.quantity}</span>
-          <span>${i.subtotal.toLocaleString('vi-VN')}đ</span>
-        </div>
-      `).join('')}
-      <div class="line"></div>
-      <div style="display: flex; justify-content: space-between; font-weight: bold;">
-        <span>TỔNG TIỀN:</span>
-        <span>${order.total_amount.toLocaleString('vi-VN')}đ</span>
-      </div>
-      <div style="display: flex; justify-content: space-between;">
-        <span>Tiền mặt nhận:</span>
-        <span>${order.cash_received.toLocaleString('vi-VN')}đ</span>
-      </div>
-      <div style="display: flex; justify-content: space-between;">
-        <span>Tiền thừa trả khách:</span>
-        <span>${order.cash_change.toLocaleString('vi-VN')}đ</span>
-      </div>
-      <div class="line"></div>
-      <div class="title" style="font-size: 0.9rem; margin-top: 10px;">✂️ PHIẾU IN BẾP (KITCHEN TICKET)</div>
-      <div>Đơn #${order.order_number} | Bàn ${order.table_number}</div>
-      <div style="font-weight: bold; margin-top: 6px;">
-        ${order.items.map(i => `• ${i.name} [SL: ${i.quantity}]`).join('<br>')}
-      </div>
-      ${order.notes ? `<div style="margin-top: 4px;">Ghi chú: ${order.notes}</div>` : ''}
-      <div class="line"></div>
-      <div class="sub">Cảm ơn quý khách! Xin vui lòng chờ gọi số tại Tivi để nhận món.</div>
-    `;
-
-    receiptModal.classList.add('active');
-  }
-
-  [btnCloseReceipt, btnDoneReceipt].forEach(b => b.addEventListener('click', () => {
-    receiptModal.classList.remove('active');
-  }));
-
-  // Printer toggle simulation
-  document.getElementById('btn-sim-printer-toggle').addEventListener('click', () => {
-    const current = store.getPrinterStatus();
-    const next = current === 'connected' ? 'disconnected' : 'connected';
-    store.setPrinterStatus(next);
-
-    const dot = document.getElementById('printer-dot');
-    const text = document.getElementById('printer-status-text');
-
-    if (next === 'connected') {
-      dot.className = 'status-indicator online';
-      text.textContent = 'Máy in Quầy & Bếp: Sẵn sàng';
-      alert('🟢 Máy in Quầy & Bếp đã kết nối thành công!');
-    } else {
-      dot.className = 'status-indicator offline';
-      text.textContent = 'Máy in: Mất kết nối!';
-      alert('🔴 Đã ngắt kết nối máy in mô phỏng.');
-    }
-  });
-
-  // Operational Report Generator Handler
-  function renderOperationsReport() {
-    const revenue = 28650;
-    const ordersCount = 156;
-    const aov = 184;
-    const totalItems = 312;
-    const dateStr = new Date().toISOString().split('T')[0];
-
-    const html = `
-      <div style="background: #f9f6f0; border-radius: 12px; padding: 16px; margin-bottom: 20px; border: 1px solid #e0d5c1;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d7ccc8; padding-bottom: 8px; margin-bottom: 12px;">
-          <div><strong>報表類型：</strong>門市營運與銷售綜合分析 (Daily/Monthly Operations Report)</div>
-          <div><strong>產生日期：</strong>${dateStr}</div>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; font-weight: 700;">
-          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">總營業額：<span style="color:#2e7d32;">NT$ ${revenue.toLocaleString()}</span></div>
-          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">總訂單數：<span>${ordersCount} 筆</span></div>
-          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">平均客單價：<span>NT$ ${aov}</span></div>
-          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">餐點售出總量：<span>${totalItems} 份</span></div>
-        </div>
-      </div>
-
-      <h4 style="font-weight:800; margin-bottom:10px; color:#3e2723;"><i class="fa-solid fa-trophy" style="color:#fbc02d;"></i> 熱銷餐點 Top 4 榜單</h4>
-      <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:0.9rem;">
-        <thead>
-          <tr style="background:#f5eef0; text-align:left; border-bottom:2px solid #ddd;">
-            <th style="padding:8px;">排名</th>
-            <th style="padding:8px;">餐點名稱</th>
-            <th style="padding:8px;">銷量</th>
-            <th style="padding:8px;">銷售小計</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr style="border-bottom:1px solid #eee;">
-            <td style="padding:8px;">🥇 1</td>
-            <td style="padding:8px; font-weight:700;">招牌牛肉河粉</td>
-            <td style="padding:8px;">118 份</td>
-            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 21,240</td>
-          </tr>
-          <tr style="border-bottom:1px solid #eee;">
-            <td style="padding:8px;">🥈 2</td>
-            <td style="padding:8px; font-weight:700;">雞肉河粉</td>
-            <td style="padding:8px;">64 份</td>
-            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 10,240</td>
-          </tr>
-          <tr style="border-bottom:1px solid #eee;">
-            <td style="padding:8px;">🥉 3</td>
-            <td style="padding:8px; font-weight:700;">鮮蝦春捲</td>
-            <td style="padding:8px;">86 份</td>
-            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 7,740</td>
-          </tr>
-          <tr style="border-bottom:1px solid #eee;">
-            <td style="padding:8px;">4</td>
-            <td style="padding:8px; font-weight:700;">越式冰咖啡</td>
-            <td style="padding:8px;">44 份</td>
-            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 2,640</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <h4 style="font-weight:800; margin-bottom:8px; color:#3e2723;"><i class="fa-solid fa-lightbulb" style="color:#2e7d32;"></i> 營運分析與建議摘要</h4>
-      <ul style="padding-left:20px; line-height:1.6; color:#555;">
-        <li><b>主食貢獻</b>：招牌牛肉河粉佔總銷售額近 40%，維持牛骨高湯品質為顧客忠誠度關鍵。</li>
-        <li><b>套餐加價購</b>：鮮蝦春捲與越式冰咖啡配餐比例高，建議推出超值三件式經典組合。</li>
-        <li><b>翻桌率提升</b>：掃碼點餐減少 3.5 分鐘點餐時間，翻桌率達 4.2 次/桌/日。</li>
-      </ul>
-    `;
-
-    document.getElementById('report-modal-content').innerHTML = html;
-    document.getElementById('report-modal').classList.add('active');
-  }
-
-  const btnExportReport = document.getElementById('btn-export-report');
-  if (btnExportReport) {
-    btnExportReport.addEventListener('click', renderOperationsReport);
-  }
-
-  const reportModal = document.getElementById('report-modal');
-  const btnCloseReport1 = document.getElementById('btn-close-report-modal');
-  const btnCloseReport2 = document.getElementById('btn-close-report-modal-2');
-  const btnPrintReport = document.getElementById('btn-print-report-window');
-
-  if (btnCloseReport1) btnCloseReport1.addEventListener('click', () => reportModal.classList.remove('active'));
-  if (btnCloseReport2) btnCloseReport2.addEventListener('click', () => reportModal.classList.remove('active'));
-  if (btnPrintReport) {
-    btnPrintReport.addEventListener('click', () => {
-      window.print();
+        updateMobileCartUI();
+        showToast(`已將 ${item.name} x${qty} 加入購物車`);
+      });
     });
   }
 
-  // Initial Load
-  refreshAllViews();
+  function updateMobileCartUI() {
+    const totalCount = mobileCart.reduce((sum, c) => sum + c.quantity, 0);
+    const totalPrice = mobileCart.reduce((sum, c) => sum + c.price * c.quantity, 0);
+
+    const bar = document.getElementById('mobile-floating-cart');
+    const badge = document.getElementById('cart-floating-badge');
+    const text = document.getElementById('cart-floating-summary');
+
+    if (badge) badge.textContent = totalCount;
+    if (text) text.textContent = `${totalCount} 項餐點`;
+    if (bar) bar.style.display = totalCount > 0 ? 'flex' : 'none';
+
+    document.getElementById('drawer-total-amount').textContent = totalPrice;
+  }
+
+  // ==========================================================================
+  // 4. CART DRAWER (Matching Image 2 Bottom Left)
+  // ==========================================================================
+  function initCartDrawer() {
+    const floatingBar = document.getElementById('mobile-floating-cart');
+    const drawerModal = document.getElementById('mobile-cart-drawer-modal');
+    const closeDrawerBtn = document.getElementById('btn-close-cart-drawer');
+    const submitBtn = document.getElementById('btn-submit-cart-order');
+
+    floatingBar?.addEventListener('click', () => {
+      renderCartDrawerItems();
+      drawerModal.classList.add('active');
+    });
+
+    closeDrawerBtn?.addEventListener('click', () => {
+      drawerModal.classList.remove('active');
+    });
+
+    // Payment chips toggle
+    document.querySelectorAll('.pay-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.pay-chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        selectedPaymentMethod = chip.getAttribute('data-method');
+      });
+    });
+
+    // Submit order
+    submitBtn?.addEventListener('click', () => {
+      if (mobileCart.length === 0) return;
+
+      const notes = document.getElementById('drawer-notes-input').value;
+      const newOrderNum = `${1031 + ordersList.length}`;
+
+      const newOrder = {
+        id: `ord-${newOrderNum}`,
+        order_number: newOrderNum,
+        table_number: activeMobileTable,
+        time_tag: '剛才',
+        status: 'new',
+        notes: notes || '',
+        items: mobileCart.map(c => ({ qty: c.quantity, name: c.name }))
+      };
+
+      ordersList.unshift(newOrder);
+
+      mobileCart = [];
+      updateMobileCartUI();
+      drawerModal.classList.remove('active');
+
+      document.getElementById('mobile-menu-screen').style.display = 'none';
+      document.getElementById('mobile-success-screen').style.display = 'block';
+
+      renderKanbanCards();
+      if (soundEnabled) playNotificationSound();
+      showToast(`🎉 訂單 #${newOrderNum} 已送出並傳送至廚房接單看板！`);
+    });
+  }
+
+  function renderCartDrawerItems() {
+    const container = document.getElementById('drawer-items-scroll-list');
+    if (!container) return;
+
+    container.innerHTML = mobileCart.map(c => `
+      <div class="drawer-item-row">
+        <img src="${c.image_url}" alt="${c.name}" class="drawer-item-thumb">
+        <div class="drawer-item-name">${c.name}</div>
+        <div class="mob-stepper-box" style="margin: 0; width: 85px;">
+          <button class="mob-stepper-btn btn-cart-minus" data-id="${c.id}">—</button>
+          <span class="mob-stepper-val">${c.quantity}</span>
+          <button class="mob-stepper-btn btn-cart-plus" data-id="${c.id}">+</button>
+        </div>
+        <button class="btn-trash" data-id="${c.id}"><i class="fa-regular fa-trash-can"></i></button>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.btn-cart-plus').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const item = mobileCart.find(c => c.id === id);
+        if (item) item.quantity += 1;
+        renderCartDrawerItems();
+        updateMobileCartUI();
+      });
+    });
+
+    container.querySelectorAll('.btn-cart-minus').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const item = mobileCart.find(c => c.id === id);
+        if (item) {
+          item.quantity -= 1;
+          if (item.quantity <= 0) {
+            mobileCart = mobileCart.filter(c => c.id !== id);
+          }
+        }
+        renderCartDrawerItems();
+        updateMobileCartUI();
+      });
+    });
+
+    container.querySelectorAll('.btn-trash').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        mobileCart = mobileCart.filter(c => c.id !== id);
+        renderCartDrawerItems();
+        updateMobileCartUI();
+      });
+    });
+  }
+
+  // ==========================================================================
+  // 5. TABLE MANAGEMENT (POS Grid 1–20)
+  // ==========================================================================
+  function initTableManagement() {
+    document.getElementById('btn-batch-download-qr')?.addEventListener('click', () => {
+      showToast('已匯出全店 20 桌高清向量 QR Code 立牌印刷檔！');
+    });
+  }
+
+  function renderPosTables() {
+    const container = document.getElementById('container-pos-tables');
+    if (!container) return;
+
+    let tablesHtml = '';
+    for (let i = 1; i <= 20; i++) {
+      const isOccupied = [1, 2, 3, 5, 6, 8].includes(i);
+      tablesHtml += `
+        <div class="pos-table-card ${isOccupied ? 'occupied' : ''}">
+          <div style="font-size: 1.2rem; font-weight: 900;">${i} 號桌</div>
+          <div style="font-size: 0.85rem; margin: 6px 0; font-weight: 700; color: ${isOccupied ? 'var(--herb-green)' : '#9ca3af'};">
+            ${isOccupied ? '● 使用中' : '○ 空桌'}
+          </div>
+          ${isOccupied ? '<div style="font-size: 1rem; font-weight: 800; margin-bottom: 10px;">NT$ 330</div>' : ''}
+          <div style="display: flex; gap: 4px; justify-content: center;">
+            <button class="btn btn-secondary btn-sm" onclick="alert('第 ${i} 桌操作已就緒')">
+              ${isOccupied ? '結帳' : '開桌'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    container.innerHTML = tablesHtml;
+  }
+
+  // ==========================================================================
+  // 6. MENU ADMIN & FEEDBACK
+  // ==========================================================================
+  function initMenuManagement() {
+    document.getElementById('btn-add-dish')?.addEventListener('click', () => {
+      showToast('新增餐點功能運作正常');
+    });
+  }
+
+  function renderMenuAdmin() {
+    const tbody = document.getElementById('table-menu-admin-tbody');
+    if (!tbody) return;
+
+    tbody.innerHTML = MENU_ITEMS.map(i => `
+      <tr>
+        <td><img src="${i.image_url}" alt="${i.name}" style="width: 48px; height: 48px; border-radius: 8px; object-fit: cover;"></td>
+        <td><b>${i.name}</b><div style="font-size: 0.75rem; color: #6b7280;">${i.description}</div></td>
+        <td>${i.category_id === 'cat-1' ? '河粉' : i.category_id === 'cat-2' ? '小菜' : '飲品'}</td>
+        <td><b>NT$ ${i.price}</b></td>
+        <td><span style="background: #e8f5e9; color: #16a34a; font-weight: 700; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px;">供應中</span></td>
+        <td><button class="btn btn-secondary btn-sm">編輯</button></td>
+      </tr>
+    `).join('');
+  }
+
+  function initFeedbackStaffView() {}
+
+  function renderStaffFeedback() {
+    const tbody = document.getElementById('table-staff-feedback-tbody');
+    if (!tbody) return;
+
+    tbody.innerHTML = ANALYTICS_DATA.feedback.map(f => {
+      const stars = '★'.repeat(f.rating) + '☆'.repeat(5 - f.rating);
+      return `
+        <tr>
+          <td>${f.time}</td>
+          <td><b>${f.table}</b></td>
+          <td style="color: #f59e0b; font-size: 1.1rem;">${stars}</td>
+          <td>${f.comment}</td>
+          <td><span style="color: #16a34a; font-weight: 700;">${f.status}</span></td>
+          <td><button class="btn btn-secondary btn-sm">回覆顧客</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // ==========================================================================
+  // 7. CAMERA SCANNER SIMULATOR & PRINTER MODAL
+  // ==========================================================================
+  function initCameraScanner() {
+    const modal = document.getElementById('camera-scanner-modal');
+    const openBtn = document.getElementById('btn-open-qr-scanner-modal');
+    const closeBtn = document.getElementById('btn-close-camera-modal');
+    const select = document.getElementById('select-scanner-table');
+    const executeBtn = document.getElementById('btn-execute-scan');
+
+    if (select) {
+      select.innerHTML = '';
+      for (let i = 1; i <= 20; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `第 ${i} 桌 (https://pho-ordering.app/t/token-table-${i})`;
+        if (i === 3) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+
+    openBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      modal.classList.add('active');
+    });
+
+    closeBtn?.addEventListener('click', () => {
+      modal.classList.remove('active');
+    });
+
+    executeBtn?.addEventListener('click', () => {
+      const chosen = parseInt(select.value);
+      activeMobileTable = chosen;
+      document.getElementById('mobile-current-table-label').textContent = `${chosen} 號桌`;
+      document.getElementById('drawer-table-badge').textContent = `${chosen} 號桌 ∨`;
+      modal.classList.remove('active');
+
+      document.getElementById('mobile-customer-modal').classList.add('active');
+      renderMobileCategoryItems();
+      updateMobileCartUI();
+      showToast(`📷 掃碼成功！已載入第 ${chosen} 桌點餐介面`);
+    });
+
+    document.getElementById('btn-close-printer-modal')?.addEventListener('click', () => {
+      document.getElementById('cloud-printer-modal').classList.remove('active');
+    });
+  }
+
+  function openPrintSlipModal(order) {
+    const modal = document.getElementById('cloud-printer-modal');
+    const content = document.getElementById('printer-slip-content');
+    if (!modal || !content) return;
+
+    content.innerHTML = `
+      <div style="text-align: center; font-weight: bold; font-size: 1.1rem; border-bottom: 1px solid #000; padding-bottom: 6px;">小河越南河粉 (出單明細)</div>
+      <div style="margin: 6px 0;">桌號：<b>${order.table_number} 號桌</b> | 單號：#${order.order_number}</div>
+      <div style="margin-bottom: 8px;">時間：${new Date().toLocaleTimeString('zh-TW')}</div>
+      <hr style="border: 0.5px dashed #000; margin: 6px 0;">
+      ${order.items.map(i => `<div style="display:flex; justify-content:space-between;"><span>${i.name}</span><span>x${i.qty}</span></div>`).join('')}
+      ${order.notes ? `<div style="color: #c62828; font-weight: bold; margin-top: 6px;">【備註】：${order.notes}</div>` : ''}
+      <hr style="border: 0.5px dashed #000; margin: 6px 0;">
+      <div style="text-align: center; font-size: 0.75rem; color: #666;">Star CloudPRNT 80mm 列印成功</div>
+    `;
+
+    modal.classList.add('active');
+  }
+
+  // Helpers
+  function showToast(msg) {
+    const toast = document.createElement('div');
+    toast.style.cssText = `
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: rgba(32, 20, 15, 0.95);
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+      z-index: 99999;
+    `;
+    toast.textContent = msg;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 2500);
+  }
+
+  function playNotificationSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.25);
+    } catch (e) {}
+  }
 });
