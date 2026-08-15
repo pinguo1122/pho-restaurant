@@ -525,6 +525,96 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Operational Report Generator Handler
+  function renderOperationsReport() {
+    const revenue = 28650;
+    const ordersCount = 156;
+    const aov = 184;
+    const totalItems = 312;
+    const dateStr = new Date().toISOString().split('T')[0];
+
+    const html = `
+      <div style="background: #f9f6f0; border-radius: 12px; padding: 16px; margin-bottom: 20px; border: 1px solid #e0d5c1;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #d7ccc8; padding-bottom: 8px; margin-bottom: 12px;">
+          <div><strong>報表類型：</strong>門市營運與銷售綜合分析 (Daily/Monthly Operations Report)</div>
+          <div><strong>產生日期：</strong>${dateStr}</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; font-weight: 700;">
+          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">總營業額：<span style="color:#2e7d32;">NT$ ${revenue.toLocaleString()}</span></div>
+          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">總訂單數：<span>${ordersCount} 筆</span></div>
+          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">平均客單價：<span>NT$ ${aov}</span></div>
+          <div style="background:#fff; padding:10px; border-radius:8px; border:1px solid #eee;">餐點售出總量：<span>${totalItems} 份</span></div>
+        </div>
+      </div>
+
+      <h4 style="font-weight:800; margin-bottom:10px; color:#3e2723;"><i class="fa-solid fa-trophy" style="color:#fbc02d;"></i> 熱銷餐點 Top 4 榜單</h4>
+      <table style="width:100%; border-collapse:collapse; margin-bottom:20px; font-size:0.9rem;">
+        <thead>
+          <tr style="background:#f5eef0; text-align:left; border-bottom:2px solid #ddd;">
+            <th style="padding:8px;">排名</th>
+            <th style="padding:8px;">餐點名稱</th>
+            <th style="padding:8px;">銷量</th>
+            <th style="padding:8px;">銷售小計</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #eee;">
+            <td style="padding:8px;">🥇 1</td>
+            <td style="padding:8px; font-weight:700;">招牌牛肉河粉</td>
+            <td style="padding:8px;">118 份</td>
+            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 21,240</td>
+          </tr>
+          <tr style="border-bottom:1px solid #eee;">
+            <td style="padding:8px;">🥈 2</td>
+            <td style="padding:8px; font-weight:700;">雞肉河粉</td>
+            <td style="padding:8px;">64 份</td>
+            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 10,240</td>
+          </tr>
+          <tr style="border-bottom:1px solid #eee;">
+            <td style="padding:8px;">🥉 3</td>
+            <td style="padding:8px; font-weight:700;">鮮蝦春捲</td>
+            <td style="padding:8px;">86 份</td>
+            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 7,740</td>
+          </tr>
+          <tr style="border-bottom:1px solid #eee;">
+            <td style="padding:8px;">4</td>
+            <td style="padding:8px; font-weight:700;">越式冰咖啡</td>
+            <td style="padding:8px;">44 份</td>
+            <td style="padding:8px; font-weight:700; color:#2e7d32;">NT$ 2,640</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h4 style="font-weight:800; margin-bottom:8px; color:#3e2723;"><i class="fa-solid fa-lightbulb" style="color:#2e7d32;"></i> 營運分析與建議摘要</h4>
+      <ul style="padding-left:20px; line-height:1.6; color:#555;">
+        <li><b>主食貢獻</b>：招牌牛肉河粉佔總銷售額近 40%，維持牛骨高湯品質為顧客忠誠度關鍵。</li>
+        <li><b>套餐加價購</b>：鮮蝦春捲與越式冰咖啡配餐比例高，建議推出超值三件式經典組合。</li>
+        <li><b>翻桌率提升</b>：掃碼點餐減少 3.5 分鐘點餐時間，翻桌率達 4.2 次/桌/日。</li>
+      </ul>
+    `;
+
+    document.getElementById('report-modal-content').innerHTML = html;
+    document.getElementById('report-modal').classList.add('active');
+  }
+
+  const btnExportReport = document.getElementById('btn-export-report');
+  if (btnExportReport) {
+    btnExportReport.addEventListener('click', renderOperationsReport);
+  }
+
+  const reportModal = document.getElementById('report-modal');
+  const btnCloseReport1 = document.getElementById('btn-close-report-modal');
+  const btnCloseReport2 = document.getElementById('btn-close-report-modal-2');
+  const btnPrintReport = document.getElementById('btn-print-report-window');
+
+  if (btnCloseReport1) btnCloseReport1.addEventListener('click', () => reportModal.classList.remove('active'));
+  if (btnCloseReport2) btnCloseReport2.addEventListener('click', () => reportModal.classList.remove('active'));
+  if (btnPrintReport) {
+    btnPrintReport.addEventListener('click', () => {
+      window.print();
+    });
+  }
+
   // Initial Load
   refreshAllViews();
 });
